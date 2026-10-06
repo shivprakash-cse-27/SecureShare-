@@ -29,7 +29,7 @@ const fileSchema = new mongoose.Schema(
     },
     passwordHash: {
       type: String,
-      required: true
+      default: ''
     },
     downloadCount: {
       type: Number,
@@ -70,7 +70,7 @@ class FileDocument {
     this.storedName = data.storedName;
     this.mimeType = data.mimeType;
     this.size = data.size;
-    this.passwordHash = data.passwordHash;
+    this.passwordHash = data.passwordHash || '';
     this.downloadCount = data.downloadCount || 0;
     this.failedAttempts = data.failedAttempts || 0;
     this.lockUntil = data.lockUntil || null;

@@ -29,27 +29,27 @@ export const FileInfoCard = ({ fileInfo }) => {
     <div className="w-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-soft-lg space-y-6">
       {/* File Header Row */}
       <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-4">
-        {/* Large Centered File Icon with Lock badge */}
+        {/* Large Centered File Icon with 6-digit access badge */}
         <div className="relative shrink-0">
           <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center shadow-inner">
             {getFileIcon(originalName, mimeType, 'w-9 h-9 sm:w-11 sm:h-11')}
           </div>
-          <div className="absolute -bottom-1 -right-1 p-1.5 rounded-xl bg-amber-500 text-white shadow-md">
-            <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <div className="absolute -bottom-1 -right-1 p-1.5 rounded-xl bg-brand-600 text-white shadow-md">
+            <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </div>
         </div>
 
         {/* File Name & Headline */}
         <div className="space-y-1.5 min-w-0 flex-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60 mb-1">
-            <Lock className="w-3 h-3" />
-            <span>Password Protected</span>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/60 mb-1">
+            <Sparkles className="w-3 h-3 text-brand-500" />
+            <span>6-Digit Instant Access</span>
           </div>
           <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 break-words line-clamp-2">
             {originalName}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Enter the correct password to decrypt and view or download this file.
+            Directly view in browser or download securely using the 6-digit File ID.
           </p>
         </div>
       </div>

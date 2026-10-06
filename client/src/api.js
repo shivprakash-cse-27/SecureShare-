@@ -12,17 +12,15 @@ export const api = axios.create({
 });
 
 /**
- * Upload a file with password, optional expiryHours, and optional custom 6-digit File ID
+ * Upload a file with optional expiryHours and optional custom 6-digit File ID
  * @param {File} file 
- * @param {string} password 
  * @param {number} expiryHours 
  * @param {string} customFileId
  * @param {Function} onProgress 
  */
-export const uploadFileApi = async (file, password, expiryHours, customFileId, onProgress) => {
+export const uploadFileApi = async (file, expiryHours, customFileId, onProgress) => {
   const formData = new FormData();
   formData.append('file', file);
-  formData.append('password', password);
   if (expiryHours) {
     formData.append('expiryHours', expiryHours);
   }
@@ -55,31 +53,28 @@ export const getFileInfoApi = async (fileId) => {
 };
 
 /**
- * Verify password to unlock file and obtain JWT
+ * Verify / Access file directly
  * @param {string} fileId 
- * @param {string} password 
  */
-export const verifyPasswordApi = async (fileId, password) => {
-  const response = await api.post(`/files/${fileId}/verify`, { password });
+export const verifyPasswordApi = async (fileId) => {
+  const response = await api.post(`/files/${fileId}/verify`, {});
   return response.data;
 };
 
 /**
- * Generate stream URL with query token
+ * Generate stream URL (direct 6-digit access)
  * @param {string} fileId 
- * @param {string} token 
  */
-export const getStreamUrl = (fileId, token) => {
-  return `${API_BASE_URL}/files/${fileId}/stream?token=${encodeURIComponent(token)}`;
+export const getStreamUrl = (fileId) => {
+  return `${API_BASE_URL}/files/${fileId}/stream`;
 };
 
 /**
- * Generate download URL with query token
+ * Generate download URL (direct 6-digit access)
  * @param {string} fileId 
- * @param {string} token 
  */
-export const getDownloadUrl = (fileId, token) => {
-  return `${API_BASE_URL}/files/${fileId}/download?token=${encodeURIComponent(token)}`;
+export const getDownloadUrl = (fileId) => {
+  return `${API_BASE_URL}/files/${fileId}/download`;
 };
 
 export default api;

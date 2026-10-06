@@ -55,7 +55,7 @@ export const LookupPage = () => {
             Access &amp; View Secure File
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Enter the 6-digit File ID or paste the shareable link to decrypt, view, and download.
+            Enter the 6-digit File ID or paste the shareable link to instantly view and download.
           </p>
         </div>
 
@@ -93,7 +93,7 @@ export const LookupPage = () => {
             type="submit"
             className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-brand-600 via-indigo-600 to-violet-600 hover:from-brand-500 hover:to-violet-500 text-white font-semibold text-sm shadow-md shadow-brand-500/25 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
-            <span>Proceed to Unlock &amp; View</span>
+            <span>Access &amp; View File</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
@@ -106,11 +106,11 @@ export const LookupPage = () => {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => handleQuickAccess('IFB17eCeE6')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 text-xs font-semibold transition-colors"
+              onClick={() => handleQuickAccess('987654')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 text-xs font-semibold transition-colors cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5 text-indigo-500" />
-              <span>test_doc.txt (ID: IFB17eCeE6)</span>
+              <span>test_custom_id.txt (ID: 987654)</span>
               <ExternalLink className="w-3 h-3 ml-0.5 opacity-70" />
             </button>
           </div>
@@ -119,7 +119,7 @@ export const LookupPage = () => {
         {/* Security Assurance */}
         <div className="flex items-center justify-center gap-2 text-xs text-slate-400 dark:text-slate-500 pt-1">
           <ShieldCheck className="w-4 h-4 text-emerald-500" />
-          <span>Password required to view browser preview and download</span>
+          <span>Direct 6-Digit Access &bull; No password needed</span>
         </div>
       </div>
     </div>

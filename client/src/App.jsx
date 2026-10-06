@@ -128,7 +128,7 @@ export const App = () => {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 dark:text-slate-500">
           <div className="flex items-center gap-2">
             <Shield className="w-4 h-4 text-brand-500 shrink-0" />
-            <span>End-to-End Encrypted File Sharing &bull; Zero Plaintext Stored</span>
+            <span>Instant 6-Digit File Sharing &bull; Direct Previews &amp; Downloads</span>
           </div>
           <div>
             <span>&copy; {new Date().getFullYear()} SecureShare. Production Quality.</span>

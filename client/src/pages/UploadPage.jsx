@@ -22,7 +22,6 @@ import {
 } from 'lucide-react';
 
 import Dropzone from '../components/Dropzone';
-import PasswordInput from '../components/PasswordInput';
 import ProgressBar from '../components/ProgressBar';
 import CopyLinkBox from '../components/CopyLinkBox';
 import Toast from '../components/Toast';
@@ -36,8 +35,6 @@ export const UploadPage = () => {
 
   // Form state
   const [file, setFile] = useState(null);
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [customFileId, setCustomFileId] = useState(generateRandom6Digit);
   const [expiryHours, setExpiryHours] = useState('168'); // Default 7 days (168h)
 
@@ -81,8 +78,6 @@ export const UploadPage = () => {
 
   const isFormValid =
     file !== null &&
-    password.length >= 6 &&
-    password === confirmPassword &&
     isCustomIdValid &&
     !isUploading;
 
@@ -101,7 +96,6 @@ export const UploadPage = () => {
     try {
       const response = await uploadFileApi(
         file,
-        password,
         parseInt(expiryHours, 10),
         customFileId.trim(),
         (percent) => {
@@ -111,7 +105,7 @@ export const UploadPage = () => {
 
       if (response.success) {
         setUploadedFile(response.data);
-        showToast('File successfully encrypted and uploaded!', 'success');
+        showToast('File uploaded successfully with 6-digit access!', 'success');
       } else {
         showToast(response.message || 'Upload failed.', 'error');
       }
@@ -128,8 +122,6 @@ export const UploadPage = () => {
 
   const handleReset = () => {
     setFile(null);
-    setPassword('');
-    setConfirmPassword('');
     setCustomFileId(generateRandom6Digit());
     setExpiryHours('168');
     setUploadedFile(null);
@@ -160,13 +152,13 @@ export const UploadPage = () => {
           <div className="text-center space-y-2 max-w-xl mx-auto">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-300 border border-brand-200 dark:border-brand-800 mb-1">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Zero-Knowledge Architecture</span>
+              <span>Instant 6-Digit File Sharing</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
-              Share Your Files Securely
+              Share Files with 6-Digit ID
             </h1>
             <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400">
-              Upload any file, set a password, and get a secure shareable link.
+              Upload any file, choose your 6-digit code, and share instantly (no password needed).
             </p>
           </div>
 
@@ -179,28 +171,6 @@ export const UploadPage = () => {
               disabled={isUploading}
               maxSizeMB={50}
             />
-
-            {/* Password Section */}
-            <div className="p-5 sm:p-6 bg-slate-50/70 dark:bg-slate-950/50 rounded-2xl border border-slate-200/60 dark:border-slate-800 space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-brand-500" />
-                  Protection Settings
-                </span>
-                <span className="text-xs text-slate-400 dark:text-slate-500">
-                  Password is required to decrypt
-                </span>
-              </div>
-
-              <PasswordInput
-                password={password}
-                setPassword={setPassword}
-                confirmPassword={confirmPassword}
-                setConfirmPassword={setConfirmPassword}
-                disabled={isUploading}
-                requireConfirm={true}
-              />
-            </div>
 
             {/* 6-Digit File ID & Share Link Section (User can give own 6-digit ID) */}
             <div className="p-5 sm:p-6 bg-slate-50/70 dark:bg-slate-950/50 rounded-2xl border border-slate-200/60 dark:border-slate-800 space-y-3">

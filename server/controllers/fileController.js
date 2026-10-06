@@ -38,16 +38,7 @@ export const uploadFile = async (req, res, next) => {
       });
     }
 
-    const { password, expiryHours, customFileId } = req.body;
-
-    if (!password || password.length < 6) {
-      // Clean up uploaded file if validation fails
-      await unlinkAsync(req.file.filename);
-      return res.status(400).json({
-        success: false,
-        message: 'Password is required and must be at least 6 characters long.'
-      });
-    }
+    const { expiryHours, customFileId } = req.body;
 
     // Determine 6-digit fileId (user custom or auto-generated)
     let fileId = '';
@@ -104,9 +95,8 @@ export const uploadFile = async (req, res, next) => {
       expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // default 7 days
     }
 
-    // Hash password with bcrypt (salt rounds 10)
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(password, salt);
+    // Direct access - no password needed
+    const passwordHash = '';
 
     // Create DB record
     const newFile = new File({
@@ -196,15 +186,6 @@ export const getFileInfo = async (req, res, next) => {
 export const verifyPassword = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { password } = req.body;
-
-    if (!password) {
-      return res.status(400).json({
-        success: false,
-        message: 'Password is required to unlock this file.'
-      });
-    }
-
     const file = await File.findOne({ fileId: id });
 
     if (!file) {
@@ -221,53 +202,16 @@ export const verifyPassword = async (req, res, next) => {
       });
     }
 
-    // Check if file is currently in lockout state
-    if (file.lockUntil && file.lockUntil > new Date()) {
-      const minutesRemaining = Math.ceil((file.lockUntil - new Date()) / 60000);
-      return res.status(423).json({
-        success: false,
-        message: `This file is temporarily locked due to too many failed attempts. Please try again in ${minutesRemaining} minute(s).`
-      });
-    }
-
-    // Verify password with bcrypt
-    const isMatch = await bcrypt.compare(password, file.passwordHash);
-
-    if (!isMatch) {
-      file.failedAttempts = (file.failedAttempts || 0) + 1;
-
-      // Lock for 30 minutes after 10 failed attempts
-      if (file.failedAttempts >= 10) {
-        file.lockUntil = new Date(Date.now() + 30 * 60 * 1000);
-        await file.save();
-        return res.status(423).json({
-          success: false,
-          message: 'Too many attempts. This file is temporarily locked for 30 minutes.'
-        });
-      }
-
-      await file.save();
-      return res.status(401).json({
-        success: false,
-        message: 'Incorrect password'
-      });
-    }
-
-    // Successful authentication: Reset failed attempts & lock state
-    file.failedAttempts = 0;
-    file.lockUntil = null;
-    await file.save();
-
-    // Sign JWT token valid for 15 minutes
+    // Direct access granted: Password not needed
     const token = jwt.sign(
       { fileId: file.fileId },
-      process.env.JWT_SECRET,
-      { expiresIn: '15m' }
+      process.env.JWT_SECRET || 'fallback_secureshare_secret',
+      { expiresIn: '7d' }
     );
 
     return res.status(200).json({
       success: true,
-      message: 'File unlocked successfully.',
+      message: 'Direct access granted.',
       data: {
         token,
         file: {

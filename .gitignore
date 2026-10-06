@@ -49,3 +49,7 @@ coverage/
 # Optional
 .vercel/
 .netlify/
+
+# Uploads directory
+server/uploads/*
+!server/uploads/.gitkeep

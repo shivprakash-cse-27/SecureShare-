@@ -67,7 +67,7 @@ export const CopyLinkBox = ({
           File uploaded successfully!
         </h2>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Your file is encrypted and password-protected. Share the 6-digit code or link below.
+          Your file is ready to share. Share the 6-digit code or link below (no password needed).
         </p>
       </div>
 
@@ -81,7 +81,7 @@ export const CopyLinkBox = ({
             {fileData.fileId}
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Recipient can enter this 6-digit code on "View File" to unlock &amp; download.
+            Recipient can enter this 6-digit code on "View File" to view &amp; download.
           </p>
         </div>
         <button
@@ -163,7 +163,7 @@ export const CopyLinkBox = ({
         </div>
         <div className="flex items-center gap-2 p-3 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-100 dark:border-slate-800">
           <ShieldCheck className="w-4 h-4 text-brand-500 shrink-0" />
-          <span>Password required to view &amp; download</span>
+          <span>Direct 6-Digit Access &bull; No password needed</span>
         </div>
       </div>
 

@@ -37,10 +37,6 @@ router.post(
   uploadLimiter,
   upload.single('file'),
   [
-    body('password')
-      .isString()
-      .isLength({ min: 6 })
-      .withMessage('Password must be at least 6 characters long.'),
     body('expiryHours')
       .optional()
       .isInt({ min: 1, max: 720 })
