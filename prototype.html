@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecureShare — Interactive UI/UX Prototype</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    code, pre {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- TOP PROTOTYPE CONTROL BAR -->
+  <header class="sticky top-0 z-50 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-md">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+        <svg class="w-5 h-5 fill-white/20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-extrabold text-base tracking-tight text-white">SecureShare</span>
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 uppercase tracking-wider">Interactive Prototype</span>
+        </div>
+        <p class="text-[11px] text-slate-400">Share Files. Keep Them Safe.</p>
+      </div>
+    </div>
+
+    <!-- Controls: View Mode, Device Mode, Theme -->
+    <div class="flex items-center flex-wrap gap-2.5 text-xs">
+      <!-- Page View Tabs -->
+      <div class="bg-slate-900 p-1 rounded-xl border border-slate-800 flex items-center gap-1">
+        <button id="tab-side" onclick="setViewMode('side')" class="px-3 py-1.5 rounded-lg font-semibold transition-all bg-indigo-600 text-white shadow-xs">
+          Side-by-Side View
+        </button>
+        <button id="tab-page1" onclick="setViewMode('page1')" class="px-3 py-1.5 rounded-lg font-semibold transition-all text-slate-400 hover:text-white">
+          Page 1: Upload (/)
+        </button>
+        <button id="tab-page2" onclick="setViewMode('page2')" class="px-3 py-1.5 rounded-lg font-semibold transition-all text-slate-400 hover:text-white">
+          Page 2: Access (/f/:id)
+        </button>
+      </div>
+
+      <!-- Device Viewport Toggle -->
+      <div class="bg-slate-900 p-1 rounded-xl border border-slate-800 flex items-center gap-1">
+        <button id="dev-desktop" onclick="setDevice('desktop')" class="px-2.5 py-1.5 rounded-lg font-semibold bg-slate-800 text-white" title="Desktop View">
+          🖥️ Desktop
+        </button>
+        <button id="dev-mobile" onclick="setDevice('mobile')" class="px-2.5 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white" title="Mobile View (375px)">
+          📱 Mobile
+        </button>
+      </div>
+
+      <!-- Sample File Switcher for Page 2 -->
+      <div class="flex items-center gap-1.5 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
+        <span class="text-slate-400 text-[11px] font-medium">Sample File:</span>
+        <select id="sample-file-select" onchange="changeSampleFile(this.value)" class="bg-transparent text-white font-semibold outline-none cursor-pointer text-xs">
+          <option value="pdf" class="bg-slate-900">project-report.pdf (14.2 MB)</option>
+          <option value="pptx" class="bg-slate-900">presentation.pptx (28.4 MB)</option>
+          <option value="xlsx" class="bg-slate-900">budget.xlsx (4.1 MB)</option>
+          <option value="docx" class="bg-slate-900">resume.docx (1.8 MB)</option>
+          <option value="png" class="bg-slate-900">photo.png (8.3 MB)</option>
+          <option value="mp4" class="bg-slate-900">video.mp4 (42.0 MB)</option>
+          <option value="zip" class="bg-slate-900">archive.zip (35.6 MB)</option>
+        </select>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button onclick="togglePrototypeTheme()" class="p-2 bg-slate-900 hover:bg-slate-800 rounded-xl border border-slate-800 text-slate-300 transition-colors" title="Toggle Mockup Theme">
+        <span id="theme-icon">🌙</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN PROTOTYPE STAGE -->
+  <main class="flex-1 p-4 sm:p-6 overflow-y-auto custom-scrollbar flex justify-center items-start">
+    <div id="prototype-container" class="w-full max-w-7xl transition-all duration-300">
+      
+      <!-- GRID CONTAINER: Can be 2 cols for side-by-side or 1 col for single page -->
+      <div id="pages-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+
+        <!-- ============================================== -->
+        <!-- PAGE 1: UPLOAD PAGE CONTAINER                  -->
+        <!-- ============================================== -->
+        <section id="page1-panel" class="w-full bg-slate-950/60 rounded-3xl p-1 border border-slate-800/80 shadow-2xl transition-all">
+          <div class="p-3 bg-slate-900/90 rounded-t-2xl border-b border-slate-800 flex items-center justify-between text-xs font-semibold text-slate-400">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span class="ml-2 font-mono text-slate-300">https://secureshare.app/</span>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-400 text-[10px]">PAGE 1 &bull; UPLOAD</span>
+          </div>
+
+          <div id="mock-canvas-page1" class="bg-slate-50 text-slate-900 p-4 sm:p-6 rounded-b-2xl min-h-[750px] space-y-6 transition-colors duration-200">
+            
+            <!-- Page 1 Header -->
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200/80">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <div>
+                  <h1 class="text-sm font-extrabold tracking-tight">SecureShare</h1>
+                  <p class="text-[10px] text-slate-500">Share Files. Keep Them Safe.</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="setViewMode('page1')" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-200">
+                  Upload
+                </button>
+                <button onclick="setViewMode('page2')" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1 shadow-xs transition-colors">
+                  <span>👁️ View File</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Upload Card -->
+            <div id="upload-card" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-5">
+              <div class="text-center space-y-1">
+                <h2 class="text-lg font-bold text-slate-900">Share Your Files Securely</h2>
+                <p class="text-xs text-slate-500">Upload any file, set a password, and get a secure shareable link.</p>
+              </div>
+
+              <!-- Dropzone -->
+              <div id="demo-dropzone" onclick="simulateFilePick()" class="border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-slate-50/50 hover:bg-indigo-50/30 rounded-2xl p-6 text-center cursor-pointer transition-all duration-200 group">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-50 group-hover:bg-indigo-600 group-hover:text-white text-indigo-600 flex items-center justify-center transition-all shadow-xs">
+                  <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </div>
+                <p class="text-sm font-semibold text-slate-800 mt-2.5">Drag & drop your file here</p>
+                <p class="text-xs text-slate-400 my-0.5">or</p>
+                <span class="inline-block px-3 py-1 text-xs font-semibold text-indigo-600 bg-white border border-indigo-200 rounded-lg shadow-2xs">Browse Files</span>
+                <p class="text-[11px] text-slate-400 mt-2.5">Maximum file size: 50 MB &bull; All file types supported</p>
+              </div>
+
+              <!-- Selected File Row (Simulated) -->
+              <div id="demo-selected-file" class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="p-2.5 bg-indigo-100 text-indigo-600 rounded-lg shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  </div>
+                  <div class="min-w-0">
+                    <p id="demo-filename" class="text-xs font-semibold text-slate-900 truncate">project-report.pdf</p>
+                    <div class="flex items-center gap-1.5 text-[10px] text-slate-500">
+                      <span id="demo-filesize">14.2 MB</span>
+                      <span>&bull;</span>
+                      <span class="text-emerald-600 font-semibold">Ready to encrypt</span>
+                    </div>
+                  </div>
+                </div>
+                <button onclick="clearDemoFile()" class="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+
+              <!-- Password Inputs -->
+              <div class="space-y-3.5 pt-1">
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="text-xs font-semibold text-slate-700">Set Password <span class="text-rose-500">*</span></label>
+                    <span id="demo-strength-label" class="text-[11px] font-bold text-emerald-600">Strong</span>
+                  </div>
+                  <div class="relative">
+                    <input id="demo-password" type="password" value="Secur3$hare2026!" oninput="updateDemoStrength(this.value)" placeholder="Enter password" class="w-full pl-3 pr-10 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 font-sans">
+                    <button type="button" onclick="togglePassVis('demo-password')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-xs">👁️</button>
+                  </div>
+                  <!-- Strength Meter -->
+                  <div class="grid grid-cols-3 gap-1.5 mt-1.5 h-1">
+                    <div id="bar-1" class="rounded-full bg-emerald-500"></div>
+                    <div id="bar-2" class="rounded-full bg-emerald-500"></div>
+                    <div id="bar-3" class="rounded-full bg-emerald-500"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm Password <span class="text-rose-500">*</span></label>
+                  <div class="relative">
+                    <input id="demo-confirm" type="password" value="Secur3$hare2026!" oninput="checkPassMatch()" placeholder="Re-enter password" class="w-full pl-3 pr-10 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 font-sans">
+                    <button type="button" onclick="togglePassVis('demo-confirm')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-xs">👁️</button>
+                  </div>
+                  <p id="demo-match-hint" class="text-[11px] text-emerald-600 font-medium mt-1">✓ Passwords match</p>
+                </div>
+              </div>
+
+              <!-- Expiry Dropdown -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Link Expiry</label>
+                <select id="demo-expiry" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 text-slate-800">
+                  <option value="1">1 Hour</option>
+                  <option value="24">24 Hours</option>
+                  <option value="168" selected>7 Days (Standard)</option>
+                </select>
+              </div>
+
+              <!-- Upload Progress Box (Interactive) -->
+              <div id="demo-progress-box" class="hidden space-y-1.5 p-3 bg-indigo-50/70 rounded-xl border border-indigo-100">
+                <div class="flex justify-between text-xs font-semibold text-indigo-900">
+                  <span id="demo-progress-label">Encrypting & Uploading...</span>
+                  <span id="demo-progress-pct" class="font-mono">0%</span>
+                </div>
+                <div class="h-2 bg-indigo-200 rounded-full overflow-hidden">
+                  <div id="demo-progress-bar" class="h-full bg-gradient-to-r from-indigo-600 to-violet-600 rounded-full w-0 transition-all duration-150"></div>
+                </div>
+              </div>
+
+              <!-- Upload Button -->
+              <button id="demo-upload-btn" onclick="startDemoUpload()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-xs shadow-md shadow-indigo-500/20 active:scale-98 transition-all flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload File</span>
+              </button>
+            </div>
+
+            <!-- Success Card (Shown after upload simulation) -->
+            <div id="demo-success-card" class="hidden bg-white rounded-2xl p-6 border border-emerald-200 shadow-sm space-y-4 animate-in fade-in duration-300">
+              <div class="text-center space-y-1">
+                <div class="w-12 h-12 mx-auto rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                  <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">File uploaded successfully!</h3>
+                <p class="text-xs text-slate-500">Your secure shareable link is generated below.</p>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Shareable URL</label>
+                <div class="flex items-center gap-2">
+                  <input id="demo-share-link" type="text" readonly value="https://secureshare.app/f/x9K2pLm4Q1" class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl text-slate-800 outline-none">
+                  <button onclick="copyDemoLink()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition-colors">
+                    <span id="demo-copy-text">Copy Link</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex items-center justify-between">
+                <span>Expires in: <strong>7 Days</strong></span>
+                <span class="text-emerald-600 font-semibold">Password Protected</span>
+              </div>
+
+              <button onclick="resetDemoUpload()" class="w-full py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors">
+                Upload Another File
+              </button>
+            </div>
+
+            <!-- Supported Formats Box -->
+            <div class="bg-white/90 rounded-2xl p-4 border border-slate-200/80 space-y-3">
+              <p class="text-xs font-bold text-slate-800">Supported File Formats</p>
+              <div class="p-2.5 rounded-xl bg-indigo-50/70 text-[11px] text-indigo-950 font-medium">
+                &ldquo;Any file can be uploaded and downloaded. Supported formats can also be previewed in your browser.&rdquo;
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 text-[11px]">
+                <div class="space-y-1.5">
+                  <p class="font-bold text-emerald-600 flex items-center gap-1">
+                    <span>👁️ Preview Supported</span>
+                  </p>
+                  <p class="text-slate-500 leading-relaxed">PDF, Images (JPG, PNG, SVG), Video (MP4), Audio (MP3), Excel, CSV, Word (DOCX), Text</p>
+                </div>
+                <div class="space-y-1.5">
+                  <p class="font-bold text-slate-600 flex items-center gap-1">
+                    <span>📦 Download Supported</span>
+                  </p>
+                  <p class="text-slate-500 leading-relaxed">PowerPoint (PPTX), ZIP, RAR, JSON, XML, APK, EXE, and all other file types</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+
+        <!-- ============================================== -->
+        <!-- PAGE 2: ACCESS PAGE CONTAINER                  -->
+        <!-- ============================================== -->
+        <section id="page2-panel" class="w-full bg-slate-950/60 rounded-3xl p-1 border border-slate-800/80 shadow-2xl transition-all">
+          <div class="p-3 bg-slate-900/90 rounded-t-2xl border-b border-slate-800 flex items-center justify-between text-xs font-semibold text-slate-400">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span class="ml-2 font-mono text-slate-300">https://secureshare.app/f/x9K2pLm4Q1</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="access-state-badge" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[10px]">LOCKED</span>
+              <button onclick="toggleLockState()" class="text-[10px] text-indigo-400 hover:underline">Toggle State</button>
+            </div>
+          </div>
+
+          <div id="mock-canvas-page2" class="bg-slate-50 text-slate-900 p-4 sm:p-6 rounded-b-2xl min-h-[750px] space-y-6 transition-colors duration-200">
+
+            <!-- STATE 2A: LOCKED STATE -->
+            <div id="page2-locked-view" class="space-y-5">
+              <!-- File Info Card -->
+              <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+                <div class="flex items-center gap-3.5">
+                  <div class="relative w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center text-rose-500 text-2xl shadow-inner shrink-0">
+                    <span id="locked-icon">📄</span>
+                    <span class="absolute -bottom-1 -right-1 p-1 bg-amber-500 text-white rounded-lg text-[10px]">🔒</span>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 mb-1">
+                      <span>Password Protected</span>
+                    </div>
+                    <h2 id="locked-filename" class="text-sm sm:text-base font-bold text-slate-900 truncate">project-report.pdf</h2>
+                    <p class="text-xs text-slate-500">Enter the password to view or download this file.</p>
+                  </div>
+                </div>
+
+                <!-- Metadata Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-[11px]">
+                  <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 block text-[10px]">FILE SIZE</span>
+                    <span id="locked-filesize" class="font-bold text-slate-800">14.2 MB</span>
+                  </div>
+                  <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 block text-[10px]">FORMAT</span>
+                    <span id="locked-format" class="font-bold text-slate-800">PDF Document</span>
+                  </div>
+                  <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 block text-[10px]">UPLOADED</span>
+                    <span class="font-bold text-slate-800">Today</span>
+                  </div>
+                  <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+                    <span class="text-slate-400 block text-[10px]">EXPIRES</span>
+                    <span class="font-bold text-amber-600">In 7 Days</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Password Form Card -->
+              <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+                <div class="space-y-1">
+                  <h3 class="text-sm font-bold text-slate-900">Unlock File</h3>
+                  <p class="text-xs text-slate-500">This file is encrypted. Enter the sender password.</p>
+                </div>
+
+                <div class="space-y-2">
+                  <div class="relative">
+                    <input id="unlock-pass-input" type="password" placeholder="Enter password (hint: secureshare123)" class="w-full pl-3 pr-10 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 text-slate-900">
+                    <button type="button" onclick="togglePassVis('unlock-pass-input')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-xs">👁️</button>
+                  </div>
+                  <p id="unlock-error" class="hidden text-[11px] text-rose-500 font-semibold">⚠️ Incorrect password. Please try again.</p>
+                </div>
+
+                <button onclick="handleUnlockDemo()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-md shadow-indigo-500/20 active:scale-98 transition-all flex items-center justify-center gap-2">
+                  <span>🔓 Unlock File</span>
+                </button>
+
+                <p class="text-[11px] text-slate-400 text-center flex items-center justify-center gap-1">
+                  <span>🛡️ Your password is never stored in plain text.</span>
+                </p>
+              </div>
+            </div>
+
+            <!-- STATE 2B: UNLOCKED STATE (Viewer Dashboard) -->
+            <div id="page2-unlocked-view" class="hidden space-y-4">
+              <!-- Unlocked Toolbar -->
+              <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl shrink-0">
+                    <span id="unlocked-icon">📄</span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <h3 id="unlocked-filename" class="text-sm font-bold text-slate-900 truncate">project-report.pdf</h3>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">✓ Unlocked</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+                      <span id="unlocked-filesize">14.2 MB</span>
+                      <span>&bull;</span>
+                      <span id="unlocked-kind">PDF Document</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <button onclick="toggleLockState()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                    Lock Again
+                  </button>
+                  <button onclick="simulateDownload()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-md shadow-indigo-500/20 flex items-center gap-1.5 transition-all">
+                    <span>⬇️ Download</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- DYNAMIC VIEWER CONTAINER -->
+              <div id="viewer-container" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden min-h-[460px] flex flex-col">
+                <!-- Injected via JavaScript based on sample-file-select -->
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Interactive JavaScript logic -->
+  <script>
+    const sampleFiles = {
+      pdf: {
+        name: 'project-report.pdf',
+        size: '14.2 MB',
+        kind: 'PDF Document',
+        icon: '📄',
+        canPreview: true,
+        type: 'pdf'
+      },
+      pptx: {
+        name: 'presentation.pptx',
+        size: '28.4 MB',
+        kind: 'PowerPoint Presentation',
+        icon: '📊',
+        canPreview: true,
+        type: 'pptx'
+      },
+      xlsx: {
+        name: 'budget.xlsx',
+        size: '4.1 MB',
+        kind: 'Excel Spreadsheet',
+        icon: '📈',
+        canPreview: true,
+        type: 'excel'
+      },
+      docx: {
+        name: 'resume.docx',
+        size: '1.8 MB',
+        kind: 'Word Document',
+        icon: '📝',
+        canPreview: true,
+        type: 'docx'
+      },
+      png: {
+        name: 'photo.png',
+        size: '8.3 MB',
+        kind: 'Image (PNG)',
+        icon: '🖼️',
+        canPreview: true,
+        type: 'image'
+      },
+      mp4: {
+        name: 'video.mp4',
+        size: '42.0 MB',
+        kind: 'Video (MP4)',
+        icon: '🎬',
+        canPreview: true,
+        type: 'video'
+      },
+      zip: {
+        name: 'archive.zip',
+        size: '35.6 MB',
+        kind: 'ZIP Archive',
+        icon: '📦',
+        canPreview: false,
+        type: 'unsupported'
+      }
+    };
+
+    let currentSampleKey = 'pdf';
+    let isUnlocked = false;
+    let isDarkCanvas = false;
+
+    function changeSampleFile(key) {
+      currentSampleKey = key;
+      const f = sampleFiles[key];
+
+      // Update Page 1 demo file
+      document.getElementById('demo-filename').textContent = f.name;
+      document.getElementById('demo-filesize').textContent = f.size;
+
+      // Update Page 2 locked state
+      document.getElementById('locked-filename').textContent = f.name;
+      document.getElementById('locked-filesize').textContent = f.size;
+      document.getElementById('locked-format').textContent = f.kind;
+      document.getElementById('locked-icon').textContent = f.icon;
+
+      // Update Page 2 unlocked state
+      document.getElementById('unlocked-filename').textContent = f.name;
+      document.getElementById('unlocked-filesize').textContent = f.size;
+      document.getElementById('unlocked-kind').textContent = f.kind;
+      document.getElementById('unlocked-icon').textContent = f.icon;
+
+      renderViewer();
+    }
+
+    function renderViewer() {
+      const f = sampleFiles[currentSampleKey];
+      const container = document.getElementById('viewer-container');
+
+      if (!f.canPreview) {
+        container.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-4">
+            <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center text-3xl">
+              ${f.icon}
+            </div>
+            <div class="space-y-1 max-w-sm">
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 uppercase tracking-wider">${f.kind}</span>
+              <h4 class="text-base font-bold text-slate-900 mt-2">Preview not available</h4>
+              <p class="text-xs text-slate-500">This file type cannot be previewed in the browser, but you can download it securely.</p>
+            </div>
+            <button onclick="simulateDownload()" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-md shadow-indigo-500/20">
+              Download File (${f.size})
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (f.type === 'pdf') {
+        container.innerHTML = `
+          <div class="flex flex-col h-full">
+            <div class="p-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between text-xs text-slate-600">
+              <div class="flex items-center gap-2">
+                <button class="px-2 py-1 rounded bg-white shadow-2xs font-semibold">Page 1 / 14</button>
+                <button class="px-2 py-1 rounded bg-white shadow-2xs">Zoom 100%</button>
+              </div>
+              <span class="font-mono text-[11px]">project-report.pdf</span>
+            </div>
+            <div class="p-8 bg-slate-200/50 flex justify-center overflow-auto flex-1">
+              <div class="w-full max-w-lg bg-white p-8 rounded-lg shadow-md border border-slate-200 space-y-4 text-xs text-slate-700">
+                <div class="border-b border-slate-200 pb-3 flex justify-between items-center">
+                  <h3 class="font-extrabold text-slate-900 text-sm">SecureShare Annual Security Audit</h3>
+                  <span class="text-[10px] text-slate-400">CONFIDENTIAL</span>
+                </div>
+                <p class="leading-relaxed">Executive Summary: This document outlines the cryptographic specifications, password derivation mechanisms, and zero-knowledge storage policies implemented across the file distribution network.</p>
+                <div class="h-28 bg-indigo-50/60 rounded-lg border border-indigo-100 p-3 flex flex-col justify-end">
+                  <div class="h-16 flex items-end gap-2">
+                    <div class="w-1/5 bg-indigo-300 h-1/3 rounded-t"></div>
+                    <div class="w-1/5 bg-indigo-400 h-2/3 rounded-t"></div>
+                    <div class="w-1/5 bg-indigo-500 h-1/2 rounded-t"></div>
+                    <div class="w-1/5 bg-indigo-600 h-5/6 rounded-t"></div>
+                    <div class="w-1/5 bg-violet-600 h-full rounded-t"></div>
+                  </div>
+                </div>
+                <p class="text-[11px] text-slate-500">Figure 1.1: Verification latency benchmarks across distributed edge nodes.</p>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (f.type === 'excel') {
+        container.innerHTML = `
+          <div class="flex flex-col h-full">
+            <div class="p-2 bg-slate-100 border-b border-slate-200 flex items-center justify-between text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="font-semibold text-emerald-700 bg-white px-2.5 py-1 rounded shadow-2xs border border-slate-200">Sheet 1: Summary</span>
+                <span class="text-slate-500 px-2 py-1">Sheet 2: Monthly</span>
+              </div>
+              <span class="text-[10px] text-slate-400 bg-slate-200 px-2 py-0.5 rounded">Showing first 1000 rows</span>
+            </div>
+            <div class="overflow-auto flex-1">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-slate-50 sticky top-0 border-b border-slate-200 text-slate-600 font-semibold">
+                  <tr>
+                    <th class="p-2 w-10 text-center bg-slate-100 border-r border-slate-200 font-mono text-[10px]">#</th>
+                    <th class="p-2 border-r border-slate-200">Category</th>
+                    <th class="p-2 border-r border-slate-200">Allocated Budget</th>
+                    <th class="p-2 border-r border-slate-200">Actual Spend</th>
+                    <th class="p-2">Variance</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-mono text-[11px]">
+                  <tr><td class="p-2 text-center bg-slate-50 text-slate-400">1</td><td class="p-2">Infrastructure & AWS</td><td class="p-2 font-sans font-semibold">$14,500.00</td><td class="p-2 font-sans">$12,380.00</td><td class="p-2 text-emerald-600 font-sans">+14.6%</td></tr>
+                  <tr><td class="p-2 text-center bg-slate-50 text-slate-400">2</td><td class="p-2">Database Hosting</td><td class="p-2 font-sans font-semibold">$6,200.00</td><td class="p-2 font-sans">$5,950.00</td><td class="p-2 text-emerald-600 font-sans">+4.0%</td></tr>
+                  <tr><td class="p-2 text-center bg-slate-50 text-slate-400">3</td><td class="p-2">Security Audits</td><td class="p-2 font-sans font-semibold">$20,000.00</td><td class="p-2 font-sans">$19,500.00</td><td class="p-2 text-emerald-600 font-sans">+2.5%</td></tr>
+                  <tr><td class="p-2 text-center bg-slate-50 text-slate-400">4</td><td class="p-2">CDN & Edge Cache</td><td class="p-2 font-sans font-semibold">$3,400.00</td><td class="p-2 font-sans">$3,120.00</td><td class="p-2 text-emerald-600 font-sans">+8.2%</td></tr>
+                  <tr><td class="p-2 text-center bg-slate-50 text-slate-400">5</td><td class="p-2">Software Licenses</td><td class="p-2 font-sans font-semibold">$8,000.00</td><td class="p-2 font-sans">$7,890.00</td><td class="p-2 text-emerald-600 font-sans">+1.3%</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else if (f.type === 'docx') {
+        container.innerHTML = `
+          <div class="p-6 bg-slate-100 flex justify-center overflow-auto flex-1">
+            <div class="w-full max-w-lg bg-white p-8 rounded-xl shadow-md border border-slate-200 text-xs text-slate-800 space-y-4 font-sans">
+              <h2 class="text-lg font-bold text-slate-900 border-b pb-2">Senior Full-Stack Engineer Resume</h2>
+              <div class="text-[11px] text-slate-500">Contact: developer@secureshare.io &bull; Portfolio: github.com/secureshare</div>
+              <h3 class="font-bold text-slate-900 text-xs uppercase tracking-wider text-indigo-600">Experience</h3>
+              <p>Built highly secure, horizontally scalable web applications utilizing React, Node.js, and zero-knowledge encryption pipelines.</p>
+              <ul class="list-disc pl-5 space-y-1 text-slate-600">
+                <li>Architected granular rate-limiting and automated hourly cleanup workers.</li>
+                <li>Designed responsive mobile-first UI with Tailwind CSS and SheetJS/Mammoth viewers.</li>
+              </ul>
+            </div>
+          </div>
+        `;
+      } else if (f.type === 'image') {
+        container.innerHTML = `
+          <div class="flex-1 flex items-center justify-center p-8 bg-slate-100">
+            <div class="text-center space-y-2">
+              <div class="w-64 h-48 bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 rounded-2xl shadow-lg flex items-center justify-center text-white text-3xl font-bold">
+                📷 Image
+              </div>
+              <p class="text-xs text-slate-500 font-medium">${f.name} &bull; Containment view</p>
+            </div>
+          </div>
+        `;
+      } else if (f.type === 'video') {
+        container.innerHTML = `
+          <div class="flex-1 bg-black p-4 flex flex-col justify-center items-center">
+            <div class="w-full max-w-md aspect-video bg-slate-900 rounded-xl flex items-center justify-center text-white relative group">
+              <span class="text-4xl opacity-80 group-hover:scale-110 transition-transform cursor-pointer">▶️</span>
+              <div class="absolute bottom-2 inset-x-2 bg-slate-950/80 p-2 rounded-lg flex items-center justify-between text-xs text-white">
+                <span>00:14 / 03:45</span>
+                <span class="text-[10px] text-slate-400">HTTP 206 Partial Stream</span>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (f.type === 'pptx') {
+        container.innerHTML = `
+          <div class="flex flex-col h-full bg-slate-950 text-white">
+            <div class="p-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-orange-500/20 text-orange-400 font-bold text-[10px]">PowerPoint</span>
+                <span class="font-bold text-white">AI_for_Students.pptx</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button class="px-2.5 py-1 rounded bg-slate-800 text-slate-300 hover:text-white text-xs">◀ Slide 1 of 8</button>
+                <button class="px-2.5 py-1 rounded bg-slate-800 text-slate-300 hover:text-white text-xs">Slide 2 ▶</button>
+              </div>
+            </div>
+            <div class="p-6 flex-1 flex flex-col items-center justify-center">
+              <div class="w-full max-w-lg aspect-[16/9] bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-8 rounded-2xl border border-indigo-900/50 shadow-2xl flex flex-col justify-between">
+                <div>
+                  <span class="text-[10px] font-bold text-indigo-400 uppercase tracking-wider">Slide 1: Overview</span>
+                  <h3 class="text-xl font-extrabold text-white mt-1">Artificial Intelligence for Students</h3>
+                </div>
+                <div class="space-y-2 text-xs text-slate-300">
+                  <p class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span> Fundamental concepts of Machine Learning & Neural Networks</p>
+                  <p class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span> Ethics, Safety & Real-world AI applications</p>
+                  <p class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span> Hands-on project roadmap for modern education</p>
+                </div>
+                <div class="text-[10px] text-slate-500 pt-2 border-t border-white/10 flex justify-between">
+                  <span>SecureShare Slide Viewer</span>
+                  <span>Slide 1 / 8</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function handleUnlockDemo() {
+      const input = document.getElementById('unlock-pass-input');
+      const err = document.getElementById('unlock-error');
+      if (!input.value) {
+        err.textContent = '⚠️ Password is required.';
+        err.classList.remove('hidden');
+        return;
+      }
+      err.classList.add('hidden');
+      isUnlocked = true;
+      document.getElementById('page2-locked-view').classList.add('hidden');
+      document.getElementById('page2-unlocked-view').classList.remove('hidden');
+      document.getElementById('access-state-badge').textContent = 'UNLOCKED';
+      document.getElementById('access-state-badge').className = 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px]';
+      renderViewer();
+    }
+
+    function toggleLockState() {
+      isUnlocked = !isUnlocked;
+      if (isUnlocked) {
+        document.getElementById('page2-locked-view').classList.add('hidden');
+        document.getElementById('page2-unlocked-view').classList.remove('hidden');
+        document.getElementById('access-state-badge').textContent = 'UNLOCKED';
+        document.getElementById('access-state-badge').className = 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px]';
+        renderViewer();
+      } else {
+        document.getElementById('page2-locked-view').classList.remove('hidden');
+        document.getElementById('page2-unlocked-view').classList.add('hidden');
+        document.getElementById('access-state-badge').textContent = 'LOCKED';
+        document.getElementById('access-state-badge').className = 'px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[10px]';
+      }
+    }
+
+    function setViewMode(mode) {
+      const grid = document.getElementById('pages-grid');
+      const p1 = document.getElementById('page1-panel');
+      const p2 = document.getElementById('page2-panel');
+
+      document.getElementById('tab-side').className = 'px-3 py-1.5 rounded-lg font-semibold transition-all text-slate-400 hover:text-white';
+      document.getElementById('tab-page1').className = 'px-3 py-1.5 rounded-lg font-semibold transition-all text-slate-400 hover:text-white';
+      document.getElementById('tab-page2').className = 'px-3 py-1.5 rounded-lg font-semibold transition-all text-slate-400 hover:text-white';
+
+      if (mode === 'side') {
+        document.getElementById('tab-side').className = 'px-3 py-1.5 rounded-lg font-semibold transition-all bg-indigo-600 text-white shadow-xs';
+        grid.className = 'grid grid-cols-1 lg:grid-cols-2 gap-8 items-start';
+        p1.classList.remove('hidden');
+        p2.classList.remove('hidden');
+      } else if (mode === 'page1') {
+        document.getElementById('tab-page1').className = 'px-3 py-1.5 rounded-lg font-semibold transition-all bg-indigo-600 text-white shadow-xs';
+        grid.className = 'grid grid-cols-1 max-w-2xl mx-auto items-start';
+        p1.classList.remove('hidden');
+        p2.classList.add('hidden');
+      } else if (mode === 'page2') {
+        document.getElementById('tab-page2').className = 'px-3 py-1.5 rounded-lg font-semibold transition-all bg-indigo-600 text-white shadow-xs';
+        grid.className = 'grid grid-cols-1 max-w-2xl mx-auto items-start';
+        p1.classList.add('hidden');
+        p2.classList.remove('hidden');
+      }
+    }
+
+    function setDevice(device) {
+      const container = document.getElementById('prototype-container');
+      const btnDesk = document.getElementById('dev-desktop');
+      const btnMob = document.getElementById('dev-mobile');
+
+      if (device === 'mobile') {
+        container.style.maxWidth = '390px';
+        btnMob.className = 'px-2.5 py-1.5 rounded-lg font-semibold bg-slate-800 text-white';
+        btnDesk.className = 'px-2.5 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white';
+      } else {
+        container.style.maxWidth = '1280px';
+        btnDesk.className = 'px-2.5 py-1.5 rounded-lg font-semibold bg-slate-800 text-white';
+        btnMob.className = 'px-2.5 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white';
+      }
+    }
+
+    function togglePrototypeTheme() {
+      isDarkCanvas = !isDarkCanvas;
+      const c1 = document.getElementById('mock-canvas-page1');
+      const c2 = document.getElementById('mock-canvas-page2');
+      const icon = document.getElementById('theme-icon');
+
+      if (isDarkCanvas) {
+        c1.className = 'bg-slate-900 text-slate-100 p-4 sm:p-6 rounded-b-2xl min-h-[750px] space-y-6 transition-colors duration-200';
+        c2.className = 'bg-slate-900 text-slate-100 p-4 sm:p-6 rounded-b-2xl min-h-[750px] space-y-6 transition-colors duration-200';
+        icon.textContent = '☀️';
+      } else {
+        c1.className = 'bg-slate-50 text-slate-900 p-4 sm:p-6 rounded-b-2xl min-h-[750px] space-y-6 transition-colors duration-200';
+        c2.className = 'bg-slate-50 text-slate-900 p-4 sm:p-6 rounded-b-2xl min-h-[750px] space-y-6 transition-colors duration-200';
+        icon.textContent = '🌙';
+      }
+    }
+
+    function updateDemoStrength(val) {
+      const label = document.getElementById('demo-strength-label');
+      const b1 = document.getElementById('bar-1');
+      const b2 = document.getElementById('bar-2');
+      const b3 = document.getElementById('bar-3');
+
+      b1.className = 'rounded-full bg-slate-200';
+      b2.className = 'rounded-full bg-slate-200';
+      b3.className = 'rounded-full bg-slate-200';
+
+      if (!val || val.length < 6) {
+        label.textContent = 'Weak';
+        label.className = 'text-[11px] font-bold text-rose-500';
+        b1.className = 'rounded-full bg-rose-500';
+      } else if (val.length < 10) {
+        label.textContent = 'Medium';
+        label.className = 'text-[11px] font-bold text-amber-500';
+        b1.className = 'rounded-full bg-amber-500';
+        b2.className = 'rounded-full bg-amber-500';
+      } else {
+        label.textContent = 'Strong';
+        label.className = 'text-[11px] font-bold text-emerald-600';
+        b1.className = 'rounded-full bg-emerald-500';
+        b2.className = 'rounded-full bg-emerald-500';
+        b3.className = 'rounded-full bg-emerald-500';
+      }
+      checkPassMatch();
+    }
+
+    function checkPassMatch() {
+      const p = document.getElementById('demo-password').value;
+      const c = document.getElementById('demo-confirm').value;
+      const hint = document.getElementById('demo-match-hint');
+      if (p && c && p === c) {
+        hint.textContent = '✓ Passwords match';
+        hint.className = 'text-[11px] text-emerald-600 font-medium mt-1';
+      } else if (p && c && p !== c) {
+        hint.textContent = '✗ Passwords do not match';
+        hint.className = 'text-[11px] text-rose-500 font-medium mt-1';
+      }
+    }
+
+    function togglePassVis(id) {
+      const input = document.getElementById(id);
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function startDemoUpload() {
+      const box = document.getElementById('demo-progress-box');
+      const bar = document.getElementById('demo-progress-bar');
+      const pct = document.getElementById('demo-progress-pct');
+      const btn = document.getElementById('demo-upload-btn');
+      box.classList.remove('hidden');
+      btn.disabled = true;
+      btn.classList.add('opacity-50');
+
+      let current = 0;
+      const interval = setInterval(() => {
+        current += 15;
+        if (current > 100) current = 100;
+        bar.style.width = current + '%';
+        pct.textContent = current + '%';
+
+        if (current === 100) {
+          clearInterval(interval);
+          setTimeout(() => {
+            box.classList.add('hidden');
+            document.getElementById('upload-card').classList.add('hidden');
+            document.getElementById('demo-success-card').classList.remove('hidden');
+          }, 400);
+        }
+      }, 120);
+    }
+
+    function resetDemoUpload() {
+      document.getElementById('upload-card').classList.remove('hidden');
+      document.getElementById('demo-success-card').classList.add('hidden');
+      document.getElementById('demo-upload-btn').disabled = false;
+      document.getElementById('demo-upload-btn').classList.remove('opacity-50');
+      document.getElementById('demo-progress-bar').style.width = '0%';
+    }
+
+    function copyDemoLink() {
+      const link = document.getElementById('demo-share-link').value;
+      navigator.clipboard.writeText(link);
+      const text = document.getElementById('demo-copy-text');
+      text.textContent = 'Copied!';
+      setTimeout(() => text.textContent = 'Copy Link', 2000);
+    }
+
+    function simulateDownload() {
+      alert('Downloading ' + sampleFiles[currentSampleKey].name + ' with original filename...');
+    }
+
+    function simulateFilePick() {
+      alert('File browser picker opened! Selected: ' + sampleFiles[currentSampleKey].name);
+    }
+
+    function clearDemoFile() {
+      document.getElementById('demo-filename').textContent = 'No file selected';
+      document.getElementById('demo-filesize').textContent = '0 Bytes';
+    }
+
+    // Initialize default render
+    renderViewer();
+  </script>
+</body>
+</html>
