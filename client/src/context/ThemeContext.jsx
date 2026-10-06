@@ -8,13 +8,14 @@ export const ThemeContext = createContext({
 
 export const ThemeProvider = ({ children }) => {
   const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem('secureshare_brand_theme');
+    const saved = localStorage.getItem('secureshare_theme_mode') || localStorage.getItem('secureshare_brand_theme');
     if (saved === 'bronze' || saved === 'crimson') return saved;
-    return 'crimson'; // Default to crimson theme matching the latest screenshot
+    return 'crimson'; // Default theme: Crimson Red as specified
   });
 
   useEffect(() => {
-    localStorage.setItem('secureshare_brand_theme', theme);
+    localStorage.setItem('secureshare_theme_mode', theme);
+    document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.setAttribute('data-brand-theme', theme);
   }, [theme]);
 

@@ -2,6 +2,117 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ========================================================
+   ONE UNIFIED DESIGN SYSTEM — TWO THEMES
+   1. CRIMSON RED (Default)
+   2. BRONZE CREAM
+   ======================================================== */
+
+:root,
+[data-theme="crimson"] {
+  /* Theme 1: Crimson Red */
+  --bg-primary: #000000;
+  --surface-dark: #100000;
+  --surface-secondary: #1F0505;
+  --border-subtle: #3A0808;
+  --border-elevated: #3A0808;
+  --border-focus: #FF0000;
+  --crimson-primary: #830000;
+  --crimson-secondary: #BC0202;
+  --accent-cta: #FF0000;
+  --accent-cta-hover: #BC0202;
+  --accent-cta-text: #FFFFFF;
+  --accent-cta-shadow: rgba(255, 0, 0, 0.28);
+  --text-primary: #E1DCC9;
+  --text-secondary: #B8AEA0;
+  --text-muted: #746D65;
+  --hover-surface: #BC0202;
+  --active-state: #FF0000;
+  --focus-ring: #FF0000;
+  --badge-bg: #100000;
+  --badge-border: #3A0808;
+  --badge-text: #FF0000;
+  --glow-color: rgba(255, 0, 0, 0.22);
+  --success-color: #1E9E5A;
+  --warning-color: #D98A00;
+  --error-color: #FF0000;
+
+  /* Component specific variables */
+  --logo-bg: linear-gradient(135deg, #830000, #BC0202);
+  --logo-border: rgba(255, 0, 0, 0.4);
+  --logo-icon: #FFFFFF;
+  --nav-btn-bg: linear-gradient(90deg, #FF0000, #BC0202);
+  --nav-btn-text: #FFFFFF;
+  --browse-btn-bg: linear-gradient(90deg, #FF0000, #BC0202);
+  --browse-btn-text: #FFFFFF;
+  --browse-btn-hover: linear-gradient(90deg, #FF2222, #D40202);
+  --cta-btn-bg: linear-gradient(90deg, #FF0000, #BC0202, #830000);
+  --cta-btn-text: #FFFFFF;
+  --cta-btn-hover: linear-gradient(90deg, #FF2626, #D90404, #9A0000);
+  --dropzone-icon-bg: #1F0505;
+  --dropzone-icon-color: #FF0000;
+  --dropzone-dashed-border: #3A0808;
+  --dropzone-dashed-hover: #FF0000;
+  --chip-bg: #100000;
+  --chip-border: #3A0808;
+  --chip-text: #B8AEA0;
+  --card-icon-bg: #100000;
+  --card-icon-border: #3A0808;
+  --card-icon-color: #FF0000;
+}
+
+[data-theme="bronze"] {
+  /* Theme 2: Bronze Cream */
+  --bg-primary: #000000;
+  --surface-dark: #1F150C;
+  --surface-secondary: #412D15;
+  --border-subtle: #5A3D1C;
+  --border-elevated: #5A3D1C;
+  --border-focus: #E1DCC9;
+  --crimson-primary: #830000;
+  --crimson-secondary: #BC0202;
+  --accent-cta: #E1DCC9;
+  --accent-cta-hover: #FFFFFF;
+  --accent-cta-text: #1F150C;
+  --accent-cta-shadow: rgba(65, 45, 21, 0.35);
+  --text-primary: #E1DCC9;
+  --text-secondary: #B7AC9A;
+  --text-muted: #776D60;
+  --hover-surface: #412D15;
+  --active-state: #E1DCC9;
+  --focus-ring: #E1DCC9;
+  --badge-bg: #1F150C;
+  --badge-border: #5A3D1C;
+  --badge-text: #E1DCC9;
+  --glow-color: rgba(65, 45, 21, 0.3);
+  --success-color: #6FAE5F;
+  --warning-color: #D6A52E;
+  --error-color: #C92828;
+
+  /* Component specific variables */
+  --logo-bg: #1F150C;
+  --logo-border: #5A3D1C;
+  --logo-icon: #E1DCC9;
+  --nav-btn-bg: #E1DCC9;
+  --nav-btn-text: #1F150C;
+  --browse-btn-bg: linear-gradient(90deg, #E1DCC9, #C9BF9E);
+  --browse-btn-text: #1F150C;
+  --browse-btn-hover: linear-gradient(90deg, #FFFFFF, #E1DCC9);
+  --cta-btn-bg: linear-gradient(90deg, #E1DCC9, #D5CCA6, #C8BEA0);
+  --cta-btn-text: #1F150C;
+  --cta-btn-hover: linear-gradient(90deg, #FFFFFF, #EAE5D4, #D5CCA6);
+  --dropzone-icon-bg: #412D15;
+  --dropzone-icon-color: #E1DCC9;
+  --dropzone-dashed-border: #5A3D1C;
+  --dropzone-dashed-hover: rgba(225, 220, 201, 0.6);
+  --chip-bg: #000000;
+  --chip-border: #5A3D1C;
+  --chip-text: #B7AC9A;
+  --card-icon-bg: #000000;
+  --card-icon-border: #5A3D1C;
+  --card-icon-color: #E1DCC9;
+}
+
 @layer base {
   html {
     background-color: #000000;
@@ -9,9 +120,10 @@
 
   body {
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    background-color: #000000;
-    color: #E1DCC9;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
     min-height: 100%;
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
   }
   
   code, pre, .font-mono {
@@ -19,8 +131,8 @@
   }
 
   ::selection {
-    background-color: #412D15;
-    color: #E1DCC9;
+    background-color: var(--border-subtle);
+    color: var(--text-primary);
   }
 }
 
@@ -35,10 +147,11 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #412D15;
+  background: var(--border-subtle);
   border-radius: 9999px;
+  transition: background 200ms ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #E1DCC9;
+  background: var(--border-focus);
 }

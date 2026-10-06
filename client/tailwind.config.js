@@ -8,13 +8,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: {
-          bg: '#000000',
-          surface: '#1F150C',
-          'surface-secondary': '#412D15',
-          cream: '#E1DCC9',
-          'cream-dark': '#C9BF9E',
-          'cream-light': '#FFFFFF',
+        theme: {
+          bg: 'var(--bg-primary)',
+          surface: 'var(--surface-dark)',
+          'surface-secondary': 'var(--surface-secondary)',
+          border: 'var(--border-subtle)',
+          'border-focus': 'var(--border-focus)',
+          text: 'var(--text-primary)',
+          'text-secondary': 'var(--text-secondary)',
+          'text-muted': 'var(--text-muted)',
+          accent: 'var(--accent-cta)',
+          'accent-text': 'var(--accent-cta-text)',
+          'badge-bg': 'var(--badge-bg)',
+          'badge-border': 'var(--badge-border)',
+          'badge-text': 'var(--badge-text)',
         }
       },
       fontFamily: {
@@ -22,13 +29,14 @@ export default {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       borderRadius: {
-        'card': '16px',
-        'btn': '12px',
+        'card': '12px',
+        'section': '16px',
+        'btn': '10px',
+        'input': '8px',
       },
       boxShadow: {
-        'cream-sm': '0 0 15px rgba(225, 220, 201, 0.12)',
-        'cream-md': '0 0 25px rgba(225, 220, 201, 0.20)',
-        'warm-glow': '0 0 40px -10px rgba(65, 45, 21, 0.6)',
+        'theme-cta': '0 4px 20px -2px var(--accent-cta-shadow)',
+        'theme-glow': '0 0 35px -5px var(--glow-color)',
       }
     },
   },

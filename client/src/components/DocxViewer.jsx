@@ -58,9 +58,9 @@ export const DocxViewer = ({
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-[#1F150C] rounded-2xl border border-[#412D15]">
-        <Spinner size="lg" className="text-[#FF0000]" />
-        <p className="text-xs sm:text-sm font-medium text-[#E1DCC9]/70">
+      <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-[var(--surface-dark)] rounded-2xl border border-[var(--border-subtle)]">
+        <Spinner size="lg" className="text-[var(--accent-cta)]" />
+        <p className="text-xs sm:text-sm font-medium text-[var(--text-secondary)]">
           Formatting Word document...
         </p>
       </div>
@@ -69,35 +69,35 @@ export const DocxViewer = ({
 
   if (error) {
     return (
-      <div className="p-8 text-center bg-[#1F150C] rounded-2xl border border-[#830000] space-y-3">
-        <AlertCircle className="w-10 h-10 text-[#FF0000] mx-auto" />
-        <h4 className="font-bold text-[#E1DCC9]">Unable to load document</h4>
-        <p className="text-xs sm:text-sm text-[#E1DCC9]/70">{error}</p>
+      <div className="p-8 text-center bg-[var(--surface-dark)] rounded-2xl border border-[var(--error-color)] space-y-3">
+        <AlertCircle className="w-10 h-10 text-[var(--error-color)] mx-auto" />
+        <h4 className="font-bold text-[var(--text-primary)]">Unable to load document</h4>
+        <p className="text-xs sm:text-sm text-[var(--text-secondary)]">{error}</p>
       </div>
     );
   }
 
   return (
-    <div className={`w-full bg-[#1F150C] rounded-2xl border border-[#412D15] overflow-hidden flex flex-col ${
+    <div className={`w-full bg-[var(--surface-dark)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden flex flex-col transition-colors ${
       isFullscreen ? 'h-full flex-1' : ''
     }`}>
       {/* Top Document Bar */}
-      <div className="border-b border-[#412D15] bg-[#000000] px-4 py-2 flex items-center justify-between text-xs text-[#E1DCC9]">
+      <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2 flex items-center justify-between text-xs text-[var(--text-primary)]">
         <div className="flex items-center gap-2">
-          <FileText className="w-4 h-4 text-[#BC0202] shrink-0" />
-          <span className="font-medium text-[#E1DCC9] truncate max-w-xs">{filename}</span>
+          <FileText className="w-4 h-4 text-[var(--accent-cta)] shrink-0" />
+          <span className="font-medium text-[var(--text-primary)] truncate max-w-xs">{filename}</span>
         </div>
         {onToggleFullscreen && (
           <button
             type="button"
             onClick={onToggleFullscreen}
-            className="px-2.5 py-1 rounded-lg bg-[#1F150C] hover:bg-[#412D15] border border-[#412D15] text-[#E1DCC9] transition-colors flex items-center gap-1 font-medium cursor-pointer"
+            className="px-2.5 py-1 rounded-lg bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors flex items-center gap-1 font-medium cursor-pointer"
             title={isFullscreen ? 'Exit Full Size (Esc)' : 'Full Size Display'}
           >
             {isFullscreen ? (
-              <Minimize2 className="w-3.5 h-3.5 text-[#FF0000]" />
+              <Minimize2 className="w-3.5 h-3.5 text-[var(--accent-cta)]" />
             ) : (
-              <Maximize2 className="w-3.5 h-3.5 text-[#BC0202]" />
+              <Maximize2 className="w-3.5 h-3.5 text-[var(--accent-cta)]" />
             )}
             <span className="hidden sm:inline">{isFullscreen ? 'Exit Full Size' : 'Full Size'}</span>
           </button>
@@ -105,7 +105,7 @@ export const DocxViewer = ({
       </div>
 
       {/* Document Body Wrapper */}
-      <div className={`w-full flex justify-center py-6 bg-[#000000] p-2 sm:p-6 overflow-auto ${
+      <div className={`w-full flex justify-center py-6 bg-[var(--bg-primary)] p-2 sm:p-6 overflow-auto ${
         isFullscreen ? 'flex-1 max-h-[calc(100vh-140px)]' : 'max-h-[75vh]'
       }`}>
         {/* Paper-style document wrapper */}

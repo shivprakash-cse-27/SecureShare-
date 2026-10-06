@@ -6,9 +6,8 @@ import {
   Eye,
   Menu,
   X,
-  Palette,
-  Flame,
-  Sun
+  Sun,
+  Flame
 } from 'lucide-react';
 
 import { useBrandTheme } from './context/ThemeContext';
@@ -32,30 +31,35 @@ export const App = () => {
   const isViewActive = location.pathname === '/view' || location.pathname === '/access' || location.pathname.startsWith('/f/');
 
   return (
-    <div className={`min-h-screen flex flex-col bg-[#000000] text-[#E1DCC9] relative overflow-x-hidden ${
-      isCrimson ? 'selection:bg-[#830000] selection:text-white' : 'selection:bg-[#412D15] selection:text-[#E1DCC9]'
-    }`}>
-      {/* Ambient Background Glows dynamically adapting to the active theme */}
-      {isCrimson ? (
-        <>
-          {/* Crimson Red Glows matching media_1791297033504.jpg */}
-          <div className="absolute top-0 left-0 w-[550px] h-[550px] bg-gradient-to-br from-[#FF0000]/25 via-[#830000]/15 to-transparent rounded-full blur-3xl pointer-events-none -translate-x-1/3 -translate-y-1/3 transition-all duration-700" />
-          <div className="absolute top-1/4 right-0 w-[600px] h-[600px] bg-gradient-to-bl from-[#BC0202]/20 via-[#830000]/10 to-transparent rounded-full blur-3xl pointer-events-none translate-x-1/3 transition-all duration-700" />
-          <div className="absolute bottom-0 left-1/4 w-[700px] h-[700px] bg-[#830000]/15 rounded-full blur-3xl pointer-events-none transition-all duration-700" />
-        </>
-      ) : (
-        <>
-          {/* Bronze Cream Glows matching media_1791296273595.jpg */}
-          <div className="absolute top-0 left-0 w-96 h-96 bg-[#412D15]/25 rounded-full blur-3xl pointer-events-none -translate-x-1/2 -translate-y-1/2 transition-all duration-700" />
-          <div className="absolute top-1/4 right-0 w-[500px] h-[500px] bg-[#412D15]/20 rounded-full blur-3xl pointer-events-none translate-x-1/3 transition-all duration-700" />
-          <div className="absolute bottom-0 left-1/4 w-[600px] h-[600px] bg-[#412D15]/15 rounded-full blur-3xl pointer-events-none transition-all duration-700" />
-        </>
-      )}
+    <div className="min-h-screen flex flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] relative overflow-x-hidden transition-colors duration-200">
+      {/* Ambient Corner Glows — Identical layout, color driven by CSS variable */}
+      <div
+        className="absolute top-0 left-0 w-[500px] h-[500px] rounded-full blur-3xl pointer-events-none -translate-x-1/3 -translate-y-1/3 transition-all duration-300"
+        style={{
+          background: isCrimson
+            ? 'radial-gradient(circle, rgba(255,0,0,0.22) 0%, rgba(131,0,0,0.12) 60%, transparent 80%)'
+            : 'radial-gradient(circle, rgba(65,45,21,0.28) 0%, rgba(90,61,28,0.15) 60%, transparent 80%)'
+        }}
+      />
+      <div
+        className="absolute top-1/4 right-0 w-[550px] h-[550px] rounded-full blur-3xl pointer-events-none translate-x-1/3 transition-all duration-300"
+        style={{
+          background: isCrimson
+            ? 'radial-gradient(circle, rgba(188,2,2,0.18) 0%, rgba(131,0,0,0.10) 60%, transparent 80%)'
+            : 'radial-gradient(circle, rgba(65,45,21,0.22) 0%, rgba(90,61,28,0.10) 60%, transparent 80%)'
+        }}
+      />
+      <div
+        className="absolute bottom-0 left-1/4 w-[600px] h-[600px] rounded-full blur-3xl pointer-events-none transition-all duration-300"
+        style={{
+          background: isCrimson
+            ? 'radial-gradient(circle, rgba(131,0,0,0.14) 0%, transparent 70%)'
+            : 'radial-gradient(circle, rgba(65,45,21,0.16) 0%, transparent 70%)'
+        }}
+      />
 
-      {/* Navbar supporting both themes */}
-      <header className={`sticky top-0 z-50 w-full bg-[#000000]/90 backdrop-blur-md border-b transition-colors duration-300 ${
-        isCrimson ? 'border-[#830000]/60' : 'border-[#412D15]'
-      }`}>
+      {/* Navbar — Identical component structure in both themes */}
+      <header className="sticky top-0 z-50 w-full bg-[var(--bg-primary)]/90 backdrop-blur-md border-b border-[var(--border-subtle)] transition-colors duration-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           {/* Brand Logo & Version */}
           <Link
@@ -63,22 +67,21 @@ export const App = () => {
             className="flex items-center gap-3 group focus:outline-none rounded-xl transition-all"
             aria-label="SecureShare Home"
           >
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-sm transition-all ${
-              isCrimson
-                ? 'bg-gradient-to-br from-[#830000] to-[#BC0202] border border-[#FF0000]/40 text-white shadow-[#FF0000]/20'
-                : 'bg-[#1F150C] border border-[#412D15] text-[#E1DCC9]'
-            }`}>
-              <Shield className={`w-5 h-5 ${isCrimson ? 'fill-white/20 text-white' : 'fill-[#E1DCC9]/10 text-[#E1DCC9]'}`} />
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm border transition-all duration-200"
+              style={{
+                background: 'var(--logo-bg)',
+                borderColor: 'var(--logo-border)',
+                color: 'var(--logo-icon)'
+              }}
+            >
+              <Shield className="w-5 h-5 fill-current/15 text-current" />
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-lg font-bold tracking-tight text-[#E1DCC9] group-hover:text-white transition-colors">
+              <span className="text-lg font-bold tracking-tight text-[var(--text-primary)] group-hover:text-white transition-colors">
                 SecureShare
               </span>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono transition-colors ${
-                isCrimson
-                  ? 'bg-[#1F150C] text-[#FF0000] border border-[#830000]'
-                  : 'bg-[#1F150C] text-[#E1DCC9]/70 border border-[#412D15]'
-              }`}>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono bg-[var(--badge-bg)] text-[var(--badge-text)] border border-[var(--badge-border)] transition-colors duration-200">
                 V2.0
               </span>
             </div>
@@ -91,11 +94,13 @@ export const App = () => {
               to="/"
               className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-150 shadow-sm ${
                 isUploadActive
-                  ? isCrimson
-                    ? 'bg-gradient-to-r from-[#FF0000] to-[#BC0202] text-white shadow-[#FF0000]/25'
-                    : 'bg-[#E1DCC9] text-[#1F150C] hover:bg-white'
-                  : 'bg-transparent text-[#E1DCC9] hover:text-white hover:bg-[#1F150C] border border-[#412D15]'
+                  ? 'shadow-theme-cta'
+                  : 'bg-transparent text-[var(--text-primary)] hover:text-white hover:bg-[var(--surface-secondary)] border border-[var(--border-subtle)]'
               }`}
+              style={{
+                background: isUploadActive ? 'var(--nav-btn-bg)' : undefined,
+                color: isUploadActive ? 'var(--nav-btn-text)' : undefined
+              }}
             >
               <UploadCloud className="w-4 h-4" />
               <span>Upload</span>
@@ -106,37 +111,26 @@ export const App = () => {
               to="/view"
               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 ${
                 isViewActive
-                  ? isCrimson
-                    ? 'bg-[#BC0202] text-white shadow-sm shadow-[#FF0000]/20'
-                    : 'bg-[#E1DCC9] text-[#1F150C] font-bold shadow-sm'
-                  : 'text-[#E1DCC9] hover:text-white hover:bg-[#1F150C]'
+                  ? 'bg-[var(--surface-secondary)] text-[var(--accent-cta)] border border-[var(--border-focus)] shadow-sm'
+                  : 'text-[var(--text-primary)] hover:text-white hover:bg-[var(--surface-secondary)]'
               }`}
             >
               <Eye className="w-4 h-4" />
               <span>View File</span>
             </Link>
 
-            {/* Interactive Theme Switcher Toggle Pill */}
+            {/* Theme Toggle Button matching Sun/Flame icon in screenshots */}
             <button
               type="button"
               onClick={toggleTheme}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 border cursor-pointer ${
-                isCrimson
-                  ? 'bg-[#1F150C] border-[#830000] text-[#FF0000] hover:border-[#FF0000] shadow-sm'
-                  : 'bg-[#1F150C] border-[#412D15] text-[#E1DCC9] hover:border-[#E1DCC9]/60 shadow-sm'
-              }`}
-              title={isCrimson ? 'Switch to Bronze Cream Theme' : 'Switch to Crimson Red Theme'}
+              className="p-2 text-[var(--text-primary)] hover:text-white bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] border border-[var(--border-subtle)] hover:border-[var(--border-focus)] rounded-full transition-all duration-200 cursor-pointer flex items-center justify-center shadow-xs"
+              aria-label={isCrimson ? 'Switch to Bronze Cream theme' : 'Switch to Crimson Red theme'}
+              title={isCrimson ? 'Switch to Bronze Cream (Current: Crimson Red)' : 'Switch to Crimson Red (Current: Bronze Cream)'}
             >
               {isCrimson ? (
-                <>
-                  <Flame className="w-3.5 h-3.5 text-[#FF0000]" />
-                  <span>Crimson Red</span>
-                </>
+                <Flame className="w-4 h-4 text-[var(--accent-cta)] animate-in spin-in-180 duration-300" />
               ) : (
-                <>
-                  <Sun className="w-3.5 h-3.5 text-[#E1DCC9]" />
-                  <span>Bronze Cream</span>
-                </>
+                <Sun className="w-4 h-4 text-[var(--accent-cta)] animate-in spin-in-180 duration-300" />
               )}
             </button>
           </nav>
@@ -146,12 +140,8 @@ export const App = () => {
             <button
               type="button"
               onClick={toggleTheme}
-              className={`p-2 rounded-xl border text-xs font-bold transition-all ${
-                isCrimson
-                  ? 'bg-[#1F150C] border-[#830000] text-[#FF0000]'
-                  : 'bg-[#1F150C] border-[#412D15] text-[#E1DCC9]'
-              }`}
-              aria-label="Toggle brand theme"
+              className="p-2 rounded-xl bg-[var(--surface-dark)] border border-[var(--border-subtle)] text-[var(--accent-cta)] cursor-pointer"
+              aria-label="Toggle visual theme"
             >
               {isCrimson ? <Flame className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
             </button>
@@ -159,7 +149,7 @@ export const App = () => {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-xl bg-[#1F150C] border border-[#412D15] text-[#E1DCC9] hover:text-white focus:outline-none cursor-pointer"
+              className="p-2 rounded-xl bg-[var(--surface-dark)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:text-white focus:outline-none cursor-pointer"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -169,14 +159,15 @@ export const App = () => {
 
         {/* Mobile Slide-down Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#412D15] bg-[#000000] px-4 py-4 space-y-2 animate-in slide-in-from-top-2 duration-150">
+          <div className="md:hidden border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-4 space-y-2 animate-in slide-in-from-top-2 duration-150">
             <Link
               to="/"
-              className={`flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-bold transition-all ${
-                isUploadActive
-                  ? isCrimson ? 'bg-[#FF0000] text-white' : 'bg-[#E1DCC9] text-[#1F150C]'
-                  : 'text-[#E1DCC9] bg-[#1F150C] border border-[#412D15]'
-              }`}
+              className="flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-bold transition-all shadow-sm"
+              style={{
+                background: isUploadActive ? 'var(--nav-btn-bg)' : 'var(--surface-dark)',
+                color: isUploadActive ? 'var(--nav-btn-text)' : 'var(--text-primary)',
+                border: isUploadActive ? undefined : '1px solid var(--border-subtle)'
+              }}
             >
               <UploadCloud className="w-4 h-4" />
               <span>Upload</span>
@@ -186,8 +177,8 @@ export const App = () => {
               to="/view"
               className={`flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
                 isViewActive
-                  ? isCrimson ? 'bg-[#BC0202] text-white' : 'bg-[#E1DCC9] text-[#1F150C] font-bold'
-                  : 'text-[#E1DCC9] bg-[#1F150C] border border-[#412D15]'
+                  ? 'bg-[var(--surface-secondary)] text-[var(--accent-cta)] border border-[var(--border-focus)]'
+                  : 'text-[var(--text-primary)] bg-[var(--surface-dark)] border border-[var(--border-subtle)]'
               }`}
             >
               <Eye className="w-4 h-4" />
@@ -195,18 +186,18 @@ export const App = () => {
             </Link>
 
             {/* Mobile Theme Selector Switch */}
-            <div className="pt-2 border-t border-[#412D15] flex gap-2">
+            <div className="pt-2 border-t border-[var(--border-subtle)] flex gap-2">
               <button
                 type="button"
                 onClick={() => setTheme('crimson')}
                 className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all ${
                   isCrimson
-                    ? 'bg-[#1F150C] border-[#FF0000] text-[#FF0000]'
-                    : 'bg-[#000000] border-[#412D15] text-[#E1DCC9]/60'
+                    ? 'bg-[var(--surface-dark)] border-[#FF0000] text-[#FF0000]'
+                    : 'bg-[var(--bg-primary)] border-[var(--border-subtle)] text-[var(--text-muted)]'
                 }`}
               >
                 <Flame className="w-3.5 h-3.5" />
-                <span>Crimson Theme</span>
+                <span>Crimson Red</span>
               </button>
 
               <button
@@ -214,12 +205,12 @@ export const App = () => {
                 onClick={() => setTheme('bronze')}
                 className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all ${
                   !isCrimson
-                    ? 'bg-[#1F150C] border-[#E1DCC9] text-[#E1DCC9]'
-                    : 'bg-[#000000] border-[#412D15] text-[#E1DCC9]/60'
+                    ? 'bg-[var(--surface-dark)] border-[#E1DCC9] text-[#E1DCC9]'
+                    : 'bg-[var(--bg-primary)] border-[var(--border-subtle)] text-[var(--text-muted)]'
                 }`}
               >
                 <Sun className="w-3.5 h-3.5" />
-                <span>Bronze Theme</span>
+                <span>Bronze Cream</span>
               </button>
             </div>
           </div>
@@ -237,16 +228,14 @@ export const App = () => {
         </Routes>
       </main>
 
-      {/* Footer matching screenshots */}
-      <footer className={`w-full border-t bg-[#000000] py-6 mt-16 relative z-10 transition-colors ${
-        isCrimson ? 'border-[#830000]/60' : 'border-[#412D15]'
-      }`}>
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#E1DCC9]/60">
+      {/* Footer — Identical layout and typography in both themes */}
+      <footer className="w-full border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] py-6 mt-16 relative z-10 transition-colors duration-200">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--text-muted)]">
           <div className="flex items-center gap-2">
-            <Shield className={`w-4 h-4 shrink-0 ${isCrimson ? 'text-[#FF0000]' : 'text-[#E1DCC9]/70'}`} />
-            <span>Instant 6-Digit File Sharing &bull; Direct Previews &amp; Downloads</span>
+            <Shield className="w-4 h-4 text-[var(--accent-cta)] shrink-0 transition-colors" />
+            <span>SecureShare &bull; Instant 6-Digit File Sharing</span>
           </div>
-          <div className="font-mono text-[11px] text-[#E1DCC9]/60">
+          <div className="font-mono text-[11px] text-[var(--text-muted)]">
             &copy; 2026 SecureShare. Production Quality.
           </div>
         </div>

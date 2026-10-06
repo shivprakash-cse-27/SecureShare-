@@ -76,9 +76,9 @@ export const ExcelViewer = ({ src, filename = 'Spreadsheet', isFullscreen = fals
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-[#1F150C] rounded-2xl border border-[#412D15]">
-        <Spinner size="lg" className="text-[#FF0000]" />
-        <p className="text-xs sm:text-sm font-medium text-[#E1DCC9]/70">
+      <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-[var(--surface-dark)] rounded-2xl border border-[var(--border-subtle)]">
+        <Spinner size="lg" className="text-[var(--accent-cta)]" />
+        <p className="text-xs sm:text-sm font-medium text-[var(--text-secondary)]">
           Loading spreadsheet data...
         </p>
       </div>
@@ -87,10 +87,10 @@ export const ExcelViewer = ({ src, filename = 'Spreadsheet', isFullscreen = fals
 
   if (error) {
     return (
-      <div className="p-8 text-center bg-[#1F150C] rounded-2xl border border-[#830000] space-y-3">
-        <AlertCircle className="w-10 h-10 text-[#FF0000] mx-auto" />
-        <h4 className="font-bold text-[#E1DCC9]">Unable to load spreadsheet</h4>
-        <p className="text-xs sm:text-sm text-[#E1DCC9]/70">{error}</p>
+      <div className="p-8 text-center bg-[var(--surface-dark)] rounded-2xl border border-[var(--error-color)] space-y-3">
+        <AlertCircle className="w-10 h-10 text-[var(--error-color)] mx-auto" />
+        <h4 className="font-bold text-[var(--text-primary)]">Unable to load spreadsheet</h4>
+        <p className="text-xs sm:text-sm text-[var(--text-secondary)]">{error}</p>
       </div>
     );
   }
@@ -99,21 +99,21 @@ export const ExcelViewer = ({ src, filename = 'Spreadsheet', isFullscreen = fals
   const rows = data.length > 1 ? data.slice(1) : [];
 
   return (
-    <div className={`bg-[#1F150C] rounded-2xl border border-[#412D15] overflow-hidden flex flex-col ${
+    <div className={`bg-[var(--surface-dark)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden flex flex-col transition-colors ${
       isFullscreen ? 'h-full flex-1' : ''
     }`}>
       {/* Top Bar with Sheet Tabs & Controls */}
-      <div className="border-b border-[#412D15] bg-[#000000] px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 overflow-x-auto py-1">
-          <FileSpreadsheet className="w-4 h-4 text-[#BC0202] shrink-0" />
+          <FileSpreadsheet className="w-4 h-4 text-[var(--accent-cta)] shrink-0" />
           {sheets.map((name) => (
             <button
               key={name}
               onClick={() => handleTabChange(name)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                 activeSheet === name
-                  ? 'bg-[#1F150C] text-[#FF0000] border border-[#830000]'
-                  : 'text-[#E1DCC9]/70 hover:text-white hover:bg-[#1F150C]'
+                  ? 'bg-[var(--surface-dark)] text-[var(--accent-cta)] border border-[var(--border-focus)]'
+                  : 'text-[var(--text-secondary)] hover:text-white hover:bg-[var(--surface-secondary)]'
               }`}
             >
               {name}
@@ -122,20 +122,20 @@ export const ExcelViewer = ({ src, filename = 'Spreadsheet', isFullscreen = fals
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="text-[11px] font-mono text-[#E1DCC9]/50 bg-[#000000] border border-[#412D15] px-2 py-0.5 rounded">
+          <div className="text-[11px] font-mono text-[var(--text-muted)] bg-[var(--surface-dark)] border border-[var(--border-subtle)] px-2 py-0.5 rounded">
             Showing first 1000 rows
           </div>
           {onToggleFullscreen && (
             <button
               type="button"
               onClick={onToggleFullscreen}
-              className="px-2.5 py-1 rounded-lg bg-[#1F150C] hover:bg-[#412D15] border border-[#412D15] text-[#E1DCC9] text-xs transition-colors flex items-center gap-1 font-medium cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs transition-colors flex items-center gap-1 font-medium cursor-pointer"
               title={isFullscreen ? 'Exit Full Size (Esc)' : 'Full Size Display'}
             >
               {isFullscreen ? (
-                <Minimize2 className="w-3.5 h-3.5 text-[#FF0000]" />
+                <Minimize2 className="w-3.5 h-3.5 text-[var(--accent-cta)]" />
               ) : (
-                <Maximize2 className="w-3.5 h-3.5 text-[#BC0202]" />
+                <Maximize2 className="w-3.5 h-3.5 text-[var(--accent-cta)]" />
               )}
               <span className="hidden sm:inline">{isFullscreen ? 'Exit Full Size' : 'Full Size'}</span>
             </button>
@@ -144,41 +144,41 @@ export const ExcelViewer = ({ src, filename = 'Spreadsheet', isFullscreen = fals
       </div>
 
       {/* Spreadsheet Table Container */}
-      <div className={`overflow-auto border-t border-[#412D15] bg-[#000000] ${
+      <div className={`overflow-auto border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] ${
         isFullscreen ? 'flex-1 max-h-[calc(100vh-140px)]' : 'max-h-[70vh]'
       }`}>
         {data.length === 0 ? (
-          <div className="p-12 text-center text-xs text-[#E1DCC9]/50">The selected sheet is empty.</div>
+          <div className="p-12 text-center text-xs text-[var(--text-muted)]">The selected sheet is empty.</div>
         ) : (
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-[#1F150C] sticky top-0 z-10 text-[#E1DCC9] font-bold border-b border-[#412D15]">
+            <thead className="bg-[var(--surface-dark)] sticky top-0 z-10 text-[var(--text-primary)] font-bold border-b border-[var(--border-subtle)]">
               <tr>
-                <th className="py-2.5 px-3 w-12 text-center bg-[#000000] border-r border-[#412D15] font-mono text-[10px] text-[#E1DCC9]/40 select-none">
+                <th className="py-2.5 px-3 w-12 text-center bg-[var(--bg-primary)] border-r border-[var(--border-subtle)] font-mono text-[10px] text-[var(--text-muted)] select-none">
                   #
                 </th>
                 {headers.map((col, idx) => (
                   <th
                     key={idx}
-                    className="py-2.5 px-4 font-bold border-r border-[#412D15] whitespace-nowrap"
+                    className="py-2.5 px-4 font-bold border-r border-[var(--border-subtle)] whitespace-nowrap"
                   >
                     {col !== '' ? String(col) : `Col ${idx + 1}`}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#412D15]/60">
+            <tbody className="divide-y divide-[var(--border-subtle)]/60">
               {rows.map((row, rowIdx) => (
                 <tr
                   key={rowIdx}
-                  className="hover:bg-[#1F150C]/60 transition-colors"
+                  className="hover:bg-[var(--surface-secondary)]/50 transition-colors"
                 >
-                  <td className="py-2 px-3 text-center bg-[#000000] border-r border-[#412D15] font-mono text-[11px] text-[#E1DCC9]/40 select-none">
+                  <td className="py-2 px-3 text-center bg-[var(--bg-primary)] border-r border-[var(--border-subtle)] font-mono text-[11px] text-[var(--text-muted)] select-none">
                     {rowIdx + 1}
                   </td>
                   {headers.map((_, colIdx) => (
                     <td
                       key={colIdx}
-                      className="py-2 px-4 border-r border-[#412D15]/60 whitespace-nowrap text-[#E1DCC9] max-w-xs truncate"
+                      className="py-2 px-4 border-r border-[var(--border-subtle)]/60 whitespace-nowrap text-[var(--text-primary)] max-w-xs truncate"
                       title={row[colIdx] !== undefined ? String(row[colIdx]) : ''}
                     >
                       {row[colIdx] !== undefined ? String(row[colIdx]) : ''}
