@@ -45,13 +45,18 @@ app.use(
   })
 );
 
-// 2. CORS configuration restricted to frontend client
+// 2. CORS configuration allowing local dev and Vercel production frontend
 app.use(
   cors({
     origin: (origin, callback) => {
       // Allow requests with no origin (e.g. mobile apps, curl, or same-origin)
       if (!origin) return callback(null, true);
-      if (origin === CLIENT_URL || origin.startsWith('http://localhost:')) {
+      if (
+        origin === CLIENT_URL ||
+        origin === 'https://secure-share-shiv.vercel.app' ||
+        origin.endsWith('.vercel.app') ||
+        origin.startsWith('http://localhost:')
+      ) {
         return callback(null, true);
       }
       return callback(new Error(`CORS policy does not allow access from origin ${origin}`));
