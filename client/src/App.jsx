@@ -15,6 +15,7 @@ import UploadPage from './pages/UploadPage';
 import AccessPage from './pages/AccessPage';
 import LookupPage from './pages/LookupPage';
 import NotFoundPage from './pages/NotFoundPage';
+import AnimatedBackground from './components/AnimatedBackground';
 
 export const App = () => {
   const { theme, toggleTheme, setTheme } = useBrandTheme();
@@ -32,31 +33,9 @@ export const App = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] relative overflow-x-hidden transition-colors duration-200">
-      {/* Ambient Corner Glows — Identical layout, color driven by CSS variable */}
-      <div
-        className="absolute top-0 left-0 w-[500px] h-[500px] rounded-full blur-3xl pointer-events-none -translate-x-1/3 -translate-y-1/3 transition-all duration-300"
-        style={{
-          background: isCrimson
-            ? 'radial-gradient(circle, rgba(255,0,0,0.22) 0%, rgba(131,0,0,0.12) 60%, transparent 80%)'
-            : 'radial-gradient(circle, rgba(65,45,21,0.28) 0%, rgba(90,61,28,0.15) 60%, transparent 80%)'
-        }}
-      />
-      <div
-        className="absolute top-1/4 right-0 w-[550px] h-[550px] rounded-full blur-3xl pointer-events-none translate-x-1/3 transition-all duration-300"
-        style={{
-          background: isCrimson
-            ? 'radial-gradient(circle, rgba(188,2,2,0.18) 0%, rgba(131,0,0,0.10) 60%, transparent 80%)'
-            : 'radial-gradient(circle, rgba(65,45,21,0.22) 0%, rgba(90,61,28,0.10) 60%, transparent 80%)'
-        }}
-      />
-      <div
-        className="absolute bottom-0 left-1/4 w-[600px] h-[600px] rounded-full blur-3xl pointer-events-none transition-all duration-300"
-        style={{
-          background: isCrimson
-            ? 'radial-gradient(circle, rgba(131,0,0,0.14) 0%, transparent 70%)'
-            : 'radial-gradient(circle, rgba(65,45,21,0.16) 0%, transparent 70%)'
-        }}
-      />
+      {/* Dynamic Animated Background with flowing waves & glowing particles */}
+      <AnimatedBackground />
+
 
       {/* Navbar — Identical component structure in both themes */}
       <header className="sticky top-0 z-50 w-full bg-[var(--bg-primary)]/90 backdrop-blur-md border-b border-[var(--border-subtle)] transition-colors duration-200">

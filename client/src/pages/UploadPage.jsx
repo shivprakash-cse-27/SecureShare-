@@ -163,32 +163,32 @@ export const UploadPage = () => {
         <div className="space-y-8">
           {/* Hero Section — Identical components and positions in both themes */}
           <section className="text-center space-y-3 max-w-2xl mx-auto pt-2 relative">
-            {/* Left Floating Format Tiles */}
-            <div className="hidden lg:flex flex-col gap-3 absolute -left-28 top-2 pointer-events-none select-none">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-600 to-red-800 p-2 text-white shadow-xl flex items-center justify-center transform -rotate-6">
-                <FileText className="w-6 h-6" />
+            {/* Left Floating Format Tiles with animations matching reference image */}
+            <div className="hidden lg:flex flex-col gap-3.5 absolute -left-28 top-0 pointer-events-none select-none z-10">
+              <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-red-600 via-red-700 to-rose-900 p-2.5 text-white shadow-[0_0_20px_rgba(220,38,38,0.45)] border border-red-400/30 flex items-center justify-center transform -rotate-6 animate-float-slow">
+                <FileText className="w-6 h-6 text-white" />
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-800 p-2 text-white shadow-xl flex items-center justify-center transform rotate-6 ml-6">
-                <FileSpreadsheet className="w-6 h-6" />
+              <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-900 p-2.5 text-white shadow-[0_0_20px_rgba(16,185,129,0.4)] border border-emerald-400/30 flex items-center justify-center transform rotate-6 ml-7 animate-float-delayed">
+                <FileSpreadsheet className="w-6 h-6 text-white" />
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 p-2 text-white shadow-xl flex items-center justify-center transform -rotate-3 ml-2">
-                <FileText className="w-6 h-6" />
+              <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-900 p-2.5 text-white shadow-[0_0_20px_rgba(37,99,235,0.4)] border border-blue-400/30 flex items-center justify-center transform -rotate-3 ml-2 animate-float-reverse">
+                <FileText className="w-6 h-6 text-white" />
               </div>
             </div>
 
-            {/* Right Floating Format Tiles */}
-            <div className="hidden lg:flex flex-col gap-3 absolute -right-28 top-0 pointer-events-none select-none">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-purple-800 p-2 text-white shadow-xl flex items-center justify-center transform rotate-12">
-                <ImageIcon className="w-6 h-6" />
+            {/* Right Floating Format Tiles with animations matching reference image */}
+            <div className="hidden lg:flex flex-col gap-3.5 absolute -right-28 -top-2 pointer-events-none select-none z-10">
+              <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-purple-600 via-purple-700 to-indigo-950 p-2.5 text-white shadow-[0_0_20px_rgba(147,51,234,0.45)] border border-purple-400/30 flex items-center justify-center transform rotate-12 animate-float-slow">
+                <ImageIcon className="w-6 h-6 text-white" />
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-600 to-orange-800 p-2 text-white shadow-xl flex items-center justify-center transform -rotate-6 ml-8">
-                <Video className="w-6 h-6" />
+              <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-orange-500 via-amber-600 to-red-700 p-2.5 text-white shadow-[0_0_20px_rgba(249,115,22,0.45)] border border-orange-400/30 flex items-center justify-center transform -rotate-6 ml-8 animate-float-delayed">
+                <Video className="w-6 h-6 text-white" />
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-950 border border-[var(--border-subtle)] p-2 text-white shadow-xl flex items-center justify-center transform rotate-3">
-                <Code2 className="w-6 h-6" />
+              <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-zinc-800 via-zinc-900 to-black border border-zinc-700/60 p-2.5 text-white shadow-[0_0_20px_rgba(255,255,255,0.15)] flex items-center justify-center transform rotate-3 animate-float-reverse">
+                <Code2 className="w-6 h-6 text-white" />
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-600 to-cyan-800 p-2 text-white shadow-xl flex items-center justify-center transform -rotate-12 ml-6">
-                <Music className="w-6 h-6" />
+              <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-cyan-500 via-cyan-600 to-blue-800 p-2.5 text-white shadow-[0_0_20px_rgba(6,182,212,0.45)] border border-cyan-400/30 flex items-center justify-center transform -rotate-12 ml-6 animate-float-slow">
+                <Music className="w-6 h-6 text-white" />
               </div>
             </div>
 

@@ -155,3 +155,95 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--border-focus);
 }
+
+/* ========================================================
+   BACKGROUND WAVE & EMBER ANIMATIONS (Same to same as image)
+   ======================================================== */
+@keyframes wave-sway-left {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate(14px, -18px) scale(1.03);
+    opacity: 1;
+  }
+}
+
+@keyframes wave-sway-right {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate(-14px, 16px) scale(1.03);
+    opacity: 1;
+  }
+}
+
+@keyframes ember-float {
+  0% {
+    transform: translateY(0px) scale(0.8);
+    opacity: 0.2;
+  }
+  50% {
+    transform: translateY(-28px) scale(1.25);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(-56px) scale(0.8);
+    opacity: 0.2;
+  }
+}
+
+@keyframes float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes float-delayed {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes float-reverse {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(9px);
+  }
+}
+
+.animate-wave-sway-left {
+  animation: wave-sway-left 9s ease-in-out infinite;
+}
+
+.animate-wave-sway-right {
+  animation: wave-sway-right 10s ease-in-out infinite;
+}
+
+.animate-ember-float {
+  animation: ember-float 6s ease-in-out infinite;
+}
+
+.animate-float-slow {
+  animation: float-slow 4.5s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float-delayed 5.5s ease-in-out 1.2s infinite;
+}
+
+.animate-float-reverse {
+  animation: float-reverse 4.8s ease-in-out 0.6s infinite;
+}
+
