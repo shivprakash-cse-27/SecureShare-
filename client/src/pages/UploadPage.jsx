@@ -142,7 +142,7 @@ export const UploadPage = () => {
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto py-6 sm:py-10 px-4 sm:px-6 space-y-8 animate-in fade-in duration-200">
+    <div className="w-full max-w-4xl xl:max-w-[920px] 2xl:max-w-[960px] mx-auto py-6 2xl:py-8 px-4 sm:px-6 space-y-6 2xl:space-y-8 animate-in fade-in duration-200">
       {/* Toast Notification */}
       {toast && (
         <Toast
@@ -160,11 +160,11 @@ export const UploadPage = () => {
           onShowToast={showToast}
         />
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-6 2xl:space-y-7">
           {/* Hero Section — Identical components and positions in both themes */}
-          <section className="text-center space-y-3 max-w-2xl mx-auto pt-2 relative">
+          <section className="text-center space-y-3 2xl:space-y-4 max-w-2xl 2xl:max-w-3xl mx-auto pt-2 2xl:pt-4 relative">
             {/* Left Floating Format Tiles with animations matching reference image */}
-            <div className="hidden lg:flex flex-col gap-3.5 absolute -left-28 top-0 pointer-events-none select-none z-10">
+            <div className="hidden lg:flex flex-col gap-3.5 absolute -left-28 xl:-left-36 2xl:-left-44 top-0 2xl:top-2 pointer-events-none select-none z-10">
               <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-red-600 via-red-700 to-rose-900 p-2.5 text-white shadow-[0_0_20px_rgba(220,38,38,0.45)] border border-red-400/30 flex items-center justify-center transform -rotate-6 animate-float-slow">
                 <FileText className="w-6 h-6 text-white" />
               </div>
@@ -177,7 +177,7 @@ export const UploadPage = () => {
             </div>
 
             {/* Right Floating Format Tiles with animations matching reference image */}
-            <div className="hidden lg:flex flex-col gap-3.5 absolute -right-28 -top-2 pointer-events-none select-none z-10">
+            <div className="hidden lg:flex flex-col gap-3.5 absolute -right-28 xl:-right-36 2xl:-right-44 -top-2 2xl:top-0 pointer-events-none select-none z-10">
               <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-purple-600 via-purple-700 to-indigo-950 p-2.5 text-white shadow-[0_0_20px_rgba(147,51,234,0.45)] border border-purple-400/30 flex items-center justify-center transform rotate-12 animate-float-slow">
                 <ImageIcon className="w-6 h-6 text-white" />
               </div>
@@ -199,7 +199,7 @@ export const UploadPage = () => {
             </div>
 
             {/* Big Headline */}
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[var(--text-primary)] tracking-tight leading-tight">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl 2xl:text-[54px] font-extrabold text-[var(--text-primary)] tracking-tight leading-tight">
               Share Files with<br />
               <span className="text-[var(--text-primary)]">
                 6-Digit ID
@@ -207,14 +207,14 @@ export const UploadPage = () => {
             </h1>
 
             {/* Subtitle */}
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto">
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed max-w-md 2xl:max-w-lg mx-auto">
               Upload any file, get a 6-digit code, and share it instantly.<br />
               No signup. No password. Just simple, secure sharing.
             </p>
           </section>
 
           {/* Upload Form Container */}
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4 2xl:space-y-5">
             {/* Primary Drag & Drop Card */}
             <Dropzone
               selectedFile={file}

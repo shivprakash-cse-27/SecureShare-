@@ -39,7 +39,7 @@ export const App = () => {
 
       {/* Navbar — Identical component structure in both themes */}
       <header className="sticky top-0 z-50 w-full bg-[var(--bg-primary)]/90 backdrop-blur-md border-b border-[var(--border-subtle)] transition-colors duration-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div className="w-full max-w-[1720px] mx-auto px-6 sm:px-10 xl:px-16 2xl:px-20 h-16 flex items-center justify-between">
           {/* Brand Logo & Version */}
           <Link
             to="/"
