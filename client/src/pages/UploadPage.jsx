@@ -1,24 +1,22 @@
 import React, { useState } from 'react';
 import {
   Shield,
-  FileCheck2,
-  FileText,
-  Image as ImageIcon,
-  Video,
-  Music,
-  FileSpreadsheet,
-  FileCode,
-  Archive,
-  DownloadCloud,
-  Eye,
   Clock,
-  Sparkles,
   ArrowRight,
-  Info,
-  Presentation,
   Hash,
   RefreshCw,
-  Link2
+  Link2,
+  Copy,
+  Check,
+  UserCheck,
+  FileText,
+  Zap,
+  Eye,
+  Archive,
+  Presentation,
+  FileSpreadsheet,
+  Image as ImageIcon,
+  Video
 } from 'lucide-react';
 
 import Dropzone from '../components/Dropzone';
@@ -42,6 +40,7 @@ export const UploadPage = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadedFile, setUploadedFile] = useState(null);
+  const [copiedUrl, setCopiedUrl] = useState(false);
 
   // Notifications
   const [toast, setToast] = useState(null);
@@ -80,6 +79,20 @@ export const UploadPage = () => {
     file !== null &&
     isCustomIdValid &&
     !isUploading;
+
+  const previewShareUrl = `${window.location.origin}/f/${customFileId || '______'}`;
+
+  const handleCopyPreviewUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(previewShareUrl);
+      setCopiedUrl(true);
+      showToast('Share URL copied to clipboard!', 'success');
+      setTimeout(() => setCopiedUrl(false), 2000);
+    } catch {
+      setCopiedUrl(true);
+      setTimeout(() => setCopiedUrl(false), 2000);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -129,7 +142,7 @@ export const UploadPage = () => {
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto py-4 sm:py-8 px-4 sm:px-6 space-y-10 animate-in fade-in duration-300">
+    <div className="w-full max-w-4xl mx-auto py-6 sm:py-10 px-4 sm:px-6 space-y-10 animate-in fade-in duration-200">
       {/* Toast Notification */}
       {toast && (
         <Toast
@@ -147,23 +160,27 @@ export const UploadPage = () => {
           onShowToast={showToast}
         />
       ) : (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-10 shadow-soft-lg space-y-8">
-          {/* Main Card Header */}
-          <div className="text-center space-y-2 max-w-xl mx-auto">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-300 border border-brand-200 dark:border-brand-800 mb-1">
-              <Sparkles className="w-3.5 h-3.5" />
+        <div className="space-y-8">
+          {/* Centered Hero Section */}
+          <section className="text-center space-y-3 max-w-2xl mx-auto pt-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#1F150C] text-[#E1DCC9] border border-[#830000]">
+              <Zap className="w-3.5 h-3.5 text-[#FF0000]" />
               <span>Instant 6-Digit File Sharing</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
-              Share Files with 6-Digit ID
-            </h1>
-            <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400">
-              Upload any file, choose your 6-digit code, and share instantly (no password needed).
-            </p>
-          </div>
 
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#E1DCC9] tracking-tight leading-tight">
+              Share Files with{' '}
+              <span className="text-[#FF0000]">6-Digit ID</span>
+            </h1>
+
+            <p className="text-xs sm:text-sm md:text-base text-[#E1DCC9]/70 leading-relaxed max-w-lg mx-auto">
+              Upload any file, get a 6-digit code, and share it instantly. No signup. No password. Just simple, secure sharing.
+            </p>
+          </section>
+
+          {/* Upload Form Container */}
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Drag & Drop Area */}
+            {/* Primary Drag & Drop Card */}
             <Dropzone
               selectedFile={file}
               onFileSelect={handleFileSelect}
@@ -172,23 +189,24 @@ export const UploadPage = () => {
               maxSizeMB={50}
             />
 
-            {/* 6-Digit File ID & Share Link Section (User can give own 6-digit ID) */}
-            <div className="p-5 sm:p-6 bg-slate-50/70 dark:bg-slate-950/50 rounded-2xl border border-slate-200/60 dark:border-slate-800 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                  <Hash className="w-3.5 h-3.5 text-brand-500" />
-                  6-Digit File ID &amp; Share Link
+            {/* 6-DIGIT FILE ID & SHARE LINK SECTION */}
+            <div className="p-5 sm:p-6 bg-[#1F150C] rounded-2xl border border-[#412D15] space-y-4">
+              <div className="flex items-center justify-between border-b border-[#412D15] pb-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#E1DCC9] flex items-center gap-2">
+                  <Hash className="w-4 h-4 text-[#FF0000]" />
+                  6-DIGIT FILE ID &amp; SHARE LINK
                 </span>
-                <span className="text-xs text-brand-600 dark:text-brand-400 font-medium">
+                <span className="text-[11px] font-mono text-[#E1DCC9]/60">
                   Custom or Auto-Generated
                 </span>
               </div>
 
+              {/* Row 1: 6-Digit ID input + Character counter + Generate button */}
               <div className="space-y-2">
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                   <div className="relative flex-1">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                      <Link2 className="w-4 h-4 text-brand-500" />
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#E1DCC9]/50">
+                      <Hash className="w-4 h-4 text-[#BC0202]" />
                     </div>
                     <input
                       type="text"
@@ -199,10 +217,10 @@ export const UploadPage = () => {
                         setCustomFileId(val);
                       }}
                       disabled={isUploading}
-                      placeholder="e.g. 123456"
-                      className="w-full pl-10 pr-14 py-2.5 text-sm font-mono tracking-widest font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none text-slate-900 dark:text-slate-100 transition-all uppercase placeholder-slate-400 disabled:opacity-50"
+                      placeholder="539431"
+                      className="w-full pl-10 pr-14 py-3 text-base font-mono tracking-widest font-bold bg-[#000000] border border-[#412D15] rounded-xl focus:border-[#FF0000] outline-none text-[#E1DCC9] uppercase placeholder-[#E1DCC9]/30 disabled:opacity-50 transition-colors"
                     />
-                    <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[11px] font-mono text-slate-400">
+                    <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs font-mono text-[#E1DCC9]/50">
                       {customFileId.length}/6
                     </div>
                   </div>
@@ -211,62 +229,80 @@ export const UploadPage = () => {
                     type="button"
                     onClick={() => setCustomFileId(generateRandom6Digit())}
                     disabled={isUploading}
-                    className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors shrink-0 disabled:opacity-50 shadow-xs cursor-pointer"
+                    className="px-4 py-3 rounded-xl border border-[#412D15] bg-[#1F150C] hover:bg-[#412D15] text-[#E1DCC9] font-semibold text-xs flex items-center justify-center gap-2 transition-colors shrink-0 disabled:opacity-50 cursor-pointer"
                     title="Generate a new random 6-digit code"
                   >
-                    <RefreshCw className="w-3.5 h-3.5 text-brand-500" />
+                    <RefreshCw className="w-3.5 h-3.5 text-[#BC0202]" />
                     <span>Generate New Code</span>
                   </button>
                 </div>
 
-                {/* Live Link Preview */}
-                <div className="flex items-center justify-between text-xs px-1">
-                  <p className="text-slate-500 dark:text-slate-400 truncate">
-                    Share Link:{' '}
-                    <span className="font-mono text-brand-600 dark:text-brand-400 font-bold">
-                      {window.location.origin}/f/{customFileId || '______'}
-                    </span>
-                  </p>
-                  {customFileId && customFileId.length < 6 && (
-                    <span className="text-amber-500 font-medium text-[11px]">
-                      Must be 6 digits
-                    </span>
-                  )}
+                {/* Row 2: Share URL + Copy Button */}
+                <div className="pt-2 space-y-1.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#E1DCC9]/60">
+                    Share URL
+                  </div>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div className="relative flex-1">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#E1DCC9]/50">
+                        <Link2 className="w-4 h-4 text-[#BC0202]" />
+                      </div>
+                      <input
+                        type="text"
+                        readOnly
+                        value={previewShareUrl}
+                        className="w-full pl-10 pr-4 py-2.5 text-xs font-mono bg-[#000000] border border-[#412D15] rounded-xl text-[#E1DCC9] outline-none select-all"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyPreviewUrl}
+                      disabled={isUploading}
+                      className="px-4 py-2.5 rounded-xl bg-[#412D15] hover:bg-[#830000] text-[#E1DCC9] hover:text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+                    >
+                      {copiedUrl ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[#FF0000]" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Copy URL</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                  Aap apna pasandida 6-digit File ID / Code daal sakte hain (jaise 123456 ya alphanumeric), ya "Generate New Code" click kar sakte hain.
-                </p>
               </div>
             </div>
 
-            {/* Expiration Settings */}
-            <div className="p-5 sm:p-6 bg-slate-50/70 dark:bg-slate-950/50 rounded-2xl border border-slate-200/60 dark:border-slate-800 space-y-2">
-              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                Link Expiration
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                  <Clock className="w-4 h-4 text-amber-500" />
-                </div>
+            {/* LINK EXPIRATION CARD */}
+            <div className="p-5 sm:p-6 bg-[#1F150C] rounded-2xl border border-[#412D15] space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#E1DCC9]">
+                <Clock className="w-4 h-4 text-[#BC0202]" />
+                <span>Link Expiration</span>
+              </div>
+              <p className="text-xs text-[#E1DCC9]/60 leading-relaxed">
+                After expiration, the file and DB record are automatically wiped permanently.
+              </p>
+              <div className="relative pt-1">
                 <select
                   value={expiryHours}
                   onChange={(e) => setExpiryHours(e.target.value)}
                   disabled={isUploading}
-                  className="w-full pl-10 pr-10 py-2.5 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none text-slate-900 dark:text-slate-100 transition-all cursor-pointer disabled:opacity-50"
+                  className="w-full px-4 py-2.5 text-xs sm:text-sm bg-[#000000] border border-[#412D15] rounded-xl focus:border-[#FF0000] outline-none text-[#E1DCC9] transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  <option value="1">1 Hour (Quick share)</option>
-                  <option value="24">24 Hours (1 Day)</option>
                   <option value="168">7 Days (Standard)</option>
+                  <option value="24">24 Hours (1 Day)</option>
+                  <option value="1">1 Hour (Quick share)</option>
                 </select>
               </div>
-              <p className="text-xs text-slate-400 dark:text-slate-500">
-                After expiration, the file and DB record are automatically wiped permanently.
-              </p>
             </div>
 
             {/* Upload Progress Bar (when active) */}
             {isUploading && (
-              <div className="p-4 bg-brand-50/50 dark:bg-brand-950/20 rounded-2xl border border-brand-200/60 dark:border-brand-900/60">
+              <div className="p-4 bg-[#1F150C] rounded-2xl border border-[#830000]">
                 <ProgressBar
                   progress={uploadProgress}
                   statusText={
@@ -278,112 +314,143 @@ export const UploadPage = () => {
               </div>
             )}
 
-            {/* Primary Gradient Upload Button */}
+            {/* PRIMARY CTA: Upload File → */}
             <button
               type="submit"
               disabled={!isFormValid}
-              className={`w-full py-3.5 px-6 rounded-xl font-semibold text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all duration-200 shadow-md ${
+              className={`w-full py-4 px-6 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all duration-150 ${
                 isFormValid
-                  ? 'bg-gradient-to-r from-brand-600 via-indigo-600 to-violet-600 hover:from-brand-500 hover:to-violet-500 text-white shadow-brand-500/25 active:scale-[0.99] cursor-pointer'
-                  : 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed shadow-none'
+                  ? 'bg-[#FF0000] hover:bg-[#BC0202] active:bg-[#830000] text-white shadow-sm cursor-pointer'
+                  : 'bg-[#412D15]/50 text-[#E1DCC9]/30 border border-[#412D15] cursor-not-allowed'
               }`}
             >
               {isUploading ? (
-                <span>Encrypting &amp; Uploading...</span>
+                <span>Uploading &amp; Securing...</span>
               ) : (
                 <>
-                  <DownloadCloud className="w-5 h-5 rotate-180" />
                   <span>Upload File</span>
+                  <ArrowRight className="w-5 h-5" />
                 </>
               )}
             </button>
           </form>
-        </div>
-      )}
 
-      {/* Supported Files & Formats Showcase */}
-      <div className="bg-white/60 dark:bg-slate-900/60 backdrop-blur border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Supported Formats &amp; Compatibility
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              SecureShare supports any file type with smart browser previews.
-            </p>
-          </div>
-          <div className="inline-flex items-center gap-1 text-xs text-brand-600 dark:text-brand-400 font-medium">
-            <Info className="w-3.5 h-3.5" />
-            <span>Universal Cloud Delivery</span>
-          </div>
-        </div>
-
-        {/* Highlight Note */}
-        <div className="p-3.5 rounded-xl bg-brand-50/70 dark:bg-brand-950/40 border border-brand-200/60 dark:border-brand-900/60 text-xs text-brand-900 dark:text-brand-200 leading-relaxed font-medium">
-          &ldquo;Any file can be uploaded and downloaded. Supported formats can also be previewed in your browser.&rdquo;
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Preview Supported Category */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              <Eye className="w-4 h-4" />
-              <span>Preview Supported (In-Browser)</span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {[
-                { name: 'PDF', icon: FileText, color: 'text-rose-500' },
-                { name: 'PowerPoint', icon: Presentation, color: 'text-orange-500' },
-                { name: 'Word (DOCX)', icon: FileText, color: 'text-blue-500' },
-                { name: 'Excel / CSV', icon: FileSpreadsheet, color: 'text-emerald-500' },
-                { name: 'Images', icon: ImageIcon, color: 'text-purple-500' },
-                { name: 'Video & Audio', icon: Video, color: 'text-pink-500' },
-              ].map((item, idx) => {
-                const Icon = item.icon;
-                return (
-                  <div
-                    key={idx}
-                    className="p-2.5 bg-slate-50 dark:bg-slate-950/70 rounded-xl border border-slate-100 dark:border-slate-800/80 flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300"
-                  >
-                    <Icon className={`w-4 h-4 ${item.color}`} />
-                    <span>{item.name}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Download Supported Category */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              <Archive className="w-4 h-4 text-amber-500" />
-              <span>Download Supported (Secure Direct Transfer)</span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {[
-                { name: 'ZIP Archive', ext: 'ZIP' },
-                { name: 'RAR File', ext: 'RAR' },
-                { name: 'JSON Data', ext: 'JSON' },
-                { name: 'XML Data', ext: 'XML' },
-                { name: 'Android APK', ext: 'APK' },
-                { name: 'Executables', ext: 'EXE' },
-                { name: 'Binaries', ext: 'BIN' },
-                { name: 'All Formats', ext: '*' },
-              ].map((item, idx) => (
+          {/* 4 COMPACT FEATURE CARDS */}
+          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2">
+            {[
+              {
+                icon: UserCheck,
+                title: 'No Registration',
+                desc: 'Share instantly'
+              },
+              {
+                icon: Shield,
+                title: 'Secure & Private',
+                desc: 'Files auto-expire'
+              },
+              {
+                icon: FileText,
+                title: 'All File Types',
+                desc: 'Documents, images, videos...'
+              },
+              {
+                icon: Zap,
+                title: 'Fast & Reliable',
+                desc: 'Global CDN delivery'
+              }
+            ].map((feat, idx) => {
+              const Icon = feat.icon;
+              return (
                 <div
                   key={idx}
-                  className="p-2.5 bg-slate-50 dark:bg-slate-950/70 rounded-xl border border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300"
+                  className="p-4 bg-[#1F150C] border border-[#412D15] hover:border-[#830000] rounded-2xl transition-all duration-150 hover:-translate-y-0.5 space-y-2"
                 >
-                  <span className="truncate">{item.name}</span>
-                  <span className="text-[10px] font-mono bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-1 py-0.5 rounded">
-                    {item.ext}
-                  </span>
+                  <div className="w-8 h-8 rounded-lg bg-[#000000] border border-[#412D15] flex items-center justify-center text-[#BC0202]">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-bold text-[#E1DCC9]">{feat.title}</h3>
+                    <p className="text-[11px] text-[#E1DCC9]/60 mt-0.5">{feat.desc}</p>
+                  </div>
                 </div>
-              ))}
+              );
+            })}
+          </section>
+
+          {/* SUPPORTED FORMATS & COMPATIBILITY SECTION */}
+          <section className="bg-[#1F150C] border border-[#412D15] rounded-2xl p-6 sm:p-8 space-y-6">
+            <div className="border-b border-[#412D15] pb-4 space-y-1">
+              <h2 className="text-base font-bold text-[#E1DCC9]">
+                Supported Formats &amp; Compatibility
+              </h2>
+              <p className="text-xs text-[#E1DCC9]/60">
+                SecureShare supports any file type with smart browser previews.
+              </p>
             </div>
-          </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* LEFT: Preview Supported (In-Browser) */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#BC0202]">
+                  <Eye className="w-4 h-4" />
+                  <span>Preview Supported (In-Browser)</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {[
+                    { name: 'PDF', icon: FileText },
+                    { name: 'PowerPoint', icon: Presentation },
+                    { name: 'Word', icon: FileText },
+                    { name: 'Excel / CSV', icon: FileSpreadsheet },
+                    { name: 'Images', icon: ImageIcon },
+                    { name: 'Video & Audio', icon: Video },
+                  ].map((item, idx) => {
+                    const Icon = item.icon;
+                    return (
+                      <div
+                        key={idx}
+                        className="p-2.5 bg-[#000000] rounded-xl border border-[#412D15] flex items-center gap-2 text-xs font-semibold text-[#E1DCC9]"
+                      >
+                        <Icon className="w-3.5 h-3.5 text-[#BC0202] shrink-0" />
+                        <span className="truncate">{item.name}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* RIGHT: Download Supported (Secure Direct Transfer) */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#E1DCC9]">
+                  <Archive className="w-4 h-4 text-[#830000]" />
+                  <span>Download Supported (Secure Direct Transfer)</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {[
+                    { name: 'ZIP', ext: 'ZIP' },
+                    { name: 'RAR', ext: 'RAR' },
+                    { name: 'JSON', ext: 'JSON' },
+                    { name: 'XML', ext: 'XML' },
+                    { name: 'Android APK', ext: 'APK' },
+                    { name: 'Executable EXE', ext: 'EXE' },
+                    { name: 'Binary BIN', ext: 'BIN' },
+                    { name: 'All Formats', ext: '*' },
+                  ].map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="p-2.5 bg-[#000000] rounded-xl border border-[#412D15] flex items-center justify-between text-xs font-semibold text-[#E1DCC9]"
+                    >
+                      <span className="truncate">{item.name}</span>
+                      <span className="text-[10px] font-mono bg-[#1F150C] text-[#E1DCC9]/60 px-1 py-0.5 rounded border border-[#412D15] shrink-0">
+                        {item.ext}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
-      </div>
+      )}
     </div>
   );
 };

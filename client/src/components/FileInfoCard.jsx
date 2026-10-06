@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lock, Calendar, Clock, HardDrive, FileBadge, ShieldAlert } from 'lucide-react';
+import { Calendar, Clock, HardDrive, FileBadge, Hash, ShieldCheck } from 'lucide-react';
 import { formatBytes } from '../utils/formatBytes';
 import { getFileKind } from '../utils/getFileKind';
 import { getFileIcon } from './Dropzone';
@@ -7,7 +7,7 @@ import { getFileIcon } from './Dropzone';
 export const FileInfoCard = ({ fileInfo }) => {
   if (!fileInfo) return null;
 
-  const { originalName, size, mimeType, createdAt, expiresAt } = fileInfo;
+  const { originalName, size, mimeType, createdAt, expiresAt, fileId } = fileInfo;
   const { label } = getFileKind(originalName, mimeType);
 
   const formattedCreated = createdAt
@@ -26,29 +26,26 @@ export const FileInfoCard = ({ fileInfo }) => {
     : 'In 7 days';
 
   return (
-    <div className="w-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-soft-lg space-y-6">
+    <div className="w-full bg-[#1F150C] border border-[#412D15] rounded-2xl p-6 sm:p-8 space-y-6">
       {/* File Header Row */}
       <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-4">
-        {/* Large Centered File Icon with 6-digit access badge */}
+        {/* Large Centered File Icon */}
         <div className="relative shrink-0">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center shadow-inner">
-            {getFileIcon(originalName, mimeType, 'w-9 h-9 sm:w-11 sm:h-11')}
-          </div>
-          <div className="absolute -bottom-1 -right-1 p-1.5 rounded-xl bg-brand-600 text-white shadow-md">
-            <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#000000] border border-[#412D15] flex items-center justify-center">
+            {getFileIcon(originalName, mimeType, 'w-8 h-8 sm:w-10 sm:h-10')}
           </div>
         </div>
 
         {/* File Name & Headline */}
         <div className="space-y-1.5 min-w-0 flex-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/60 mb-1">
-            <Sparkles className="w-3 h-3 text-brand-500" />
-            <span>6-Digit Instant Access</span>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-[#000000] text-[#FF0000] border border-[#830000] mb-1 font-mono">
+            <Hash className="w-3 h-3" />
+            <span>File ID: {fileId}</span>
           </div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 break-words line-clamp-2">
+          <h2 className="text-lg sm:text-xl font-bold text-[#E1DCC9] break-words line-clamp-2">
             {originalName}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-xs sm:text-sm text-[#E1DCC9]/70">
             Directly view in browser or download securely using the 6-digit File ID.
           </p>
         </div>
@@ -56,42 +53,42 @@ export const FileInfoCard = ({ fileInfo }) => {
 
       {/* Metadata Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-        <div className="p-3 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-            <HardDrive className="w-3.5 h-3.5 text-slate-400" />
+        <div className="p-3 bg-[#000000] rounded-xl border border-[#412D15] space-y-1">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#E1DCC9]/50 uppercase tracking-wider">
+            <HardDrive className="w-3.5 h-3.5 text-[#BC0202]" />
             <span>File Size</span>
           </div>
-          <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 font-mono">
+          <p className="text-sm font-semibold text-[#E1DCC9] font-mono">
             {formatBytes(size)}
           </p>
         </div>
 
-        <div className="p-3 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-            <FileBadge className="w-3.5 h-3.5 text-slate-400" />
+        <div className="p-3 bg-[#000000] rounded-xl border border-[#412D15] space-y-1">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#E1DCC9]/50 uppercase tracking-wider">
+            <FileBadge className="w-3.5 h-3.5 text-[#BC0202]" />
             <span>Format</span>
           </div>
-          <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
+          <p className="text-sm font-semibold text-[#E1DCC9] truncate">
             {label}
           </p>
         </div>
 
-        <div className="p-3 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-            <Calendar className="w-3.5 h-3.5 text-slate-400" />
+        <div className="p-3 bg-[#000000] rounded-xl border border-[#412D15] space-y-1">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#E1DCC9]/50 uppercase tracking-wider">
+            <Calendar className="w-3.5 h-3.5 text-[#BC0202]" />
             <span>Uploaded</span>
           </div>
-          <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
+          <p className="text-sm font-semibold text-[#E1DCC9] truncate">
             {formattedCreated}
           </p>
         </div>
 
-        <div className="p-3 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-            <Clock className="w-3.5 h-3.5 text-amber-500" />
+        <div className="p-3 bg-[#000000] rounded-xl border border-[#412D15] space-y-1">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#E1DCC9]/50 uppercase tracking-wider">
+            <Clock className="w-3.5 h-3.5 text-[#BC0202]" />
             <span>Expires</span>
           </div>
-          <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
+          <p className="text-sm font-semibold text-[#E1DCC9] truncate">
             {formattedExpires}
           </p>
         </div>

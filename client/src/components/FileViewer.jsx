@@ -25,7 +25,7 @@ export const FileViewer = ({
   isFullscreen = false,
   onToggleFullscreen
 }) => {
-  const { originalName, mimeType, size } = file;
+  const { originalName, mimeType } = file;
   const { kind, label } = getFileKind(originalName, mimeType);
 
   const [textContent, setTextContent] = useState('');
@@ -44,7 +44,7 @@ export const FileViewer = ({
         .then((res) => {
           if (res.status === 401) {
             if (onSessionExpired) onSessionExpired();
-            throw new Error('Session expired. Please unlock the file again.');
+            throw new Error('Session expired. Please access the file again.');
           }
           if (!res.ok) throw new Error(`HTTP error ${res.status}`);
           return res.text();
@@ -75,23 +75,23 @@ export const FileViewer = ({
   // 1. PDF Viewer
   if (kind === 'pdf') {
     return (
-      <div className="w-full bg-slate-900 rounded-2xl overflow-hidden shadow-soft-lg border border-slate-200 dark:border-slate-800 flex flex-col">
-        {/* PDF Helper Navigation Toolbar */}
-        <div className="bg-slate-950 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between text-xs text-slate-300">
+      <div className="w-full bg-[#1F150C] rounded-2xl overflow-hidden border border-[#412D15] flex flex-col">
+        {/* PDF Navigation Toolbar */}
+        <div className="bg-[#000000] px-4 py-2.5 border-b border-[#412D15] flex items-center justify-between text-xs text-[#E1DCC9]">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-rose-400">PDF Document</span>
-            <span className="text-slate-600">•</span>
-            <span className="text-slate-400 truncate max-w-xs">{originalName}</span>
+            <span className="font-semibold text-[#FF0000]">PDF Document</span>
+            <span className="text-[#412D15]">•</span>
+            <span className="text-[#E1DCC9]/70 truncate max-w-xs">{originalName}</span>
           </div>
           <div className="flex items-center gap-2">
             {onToggleFullscreen && (
               <button
                 type="button"
                 onClick={onToggleFullscreen}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors flex items-center gap-1 font-medium"
+                className="px-2.5 py-1 rounded-lg bg-[#1F150C] hover:bg-[#412D15] border border-[#412D15] text-[#E1DCC9] transition-colors flex items-center gap-1 font-medium cursor-pointer"
                 title={isFullscreen ? 'Exit Full Size (Esc)' : 'Full Size Display'}
               >
-                {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-brand-400" /> : <Maximize2 className="w-3.5 h-3.5 text-brand-400" />}
+                {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-[#FF0000]" /> : <Maximize2 className="w-3.5 h-3.5 text-[#BC0202]" />}
                 <span className="hidden sm:inline">{isFullscreen ? 'Exit Full Size' : 'Full Size'}</span>
               </button>
             )}
@@ -99,14 +99,14 @@ export const FileViewer = ({
               href={streamUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors flex items-center gap-1 font-medium"
+              className="px-2.5 py-1 rounded-lg bg-[#1F150C] hover:bg-[#412D15] border border-[#412D15] text-[#E1DCC9] transition-colors flex items-center gap-1 font-medium"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>Open in New Tab</span>
             </a>
             <a
               href={downloadUrl}
-              className="px-3 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white transition-colors flex items-center gap-1 font-semibold"
+              className="px-3 py-1 rounded-lg bg-[#FF0000] hover:bg-[#BC0202] text-white transition-colors flex items-center gap-1 font-semibold"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download</span>
@@ -128,31 +128,31 @@ export const FileViewer = ({
   // 2. Image Viewer
   if (kind === 'image') {
     return (
-      <div className="w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft overflow-hidden flex flex-col">
-        <div className="bg-slate-950 px-4 py-2 border-b border-slate-800 flex items-center justify-between text-xs text-slate-300">
-          <span className="font-semibold text-purple-400 truncate max-w-xs">{originalName}</span>
+      <div className="w-full bg-[#1F150C] rounded-2xl border border-[#412D15] overflow-hidden flex flex-col">
+        <div className="bg-[#000000] px-4 py-2 border-b border-[#412D15] flex items-center justify-between text-xs text-[#E1DCC9]">
+          <span className="font-semibold text-[#E1DCC9] truncate max-w-xs">{originalName}</span>
           <div className="flex items-center gap-2">
             {onToggleFullscreen && (
               <button
                 type="button"
                 onClick={onToggleFullscreen}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors flex items-center gap-1 font-medium"
+                className="px-2.5 py-1 rounded-lg bg-[#1F150C] hover:bg-[#412D15] border border-[#412D15] text-[#E1DCC9] transition-colors flex items-center gap-1 font-medium cursor-pointer"
                 title={isFullscreen ? 'Exit Full Size (Esc)' : 'Full Size Display'}
               >
-                {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-brand-400" /> : <Maximize2 className="w-3.5 h-3.5 text-brand-400" />}
+                {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-[#FF0000]" /> : <Maximize2 className="w-3.5 h-3.5 text-[#BC0202]" />}
                 <span className="hidden sm:inline">{isFullscreen ? 'Exit Full Size' : 'Full Size'}</span>
               </button>
             )}
             <a
               href={downloadUrl}
-              className="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white transition-colors flex items-center gap-1 font-semibold"
+              className="px-2.5 py-1 rounded-lg bg-[#FF0000] hover:bg-[#BC0202] text-white transition-colors flex items-center gap-1 font-semibold"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download</span>
             </a>
           </div>
         </div>
-        <div className={`w-full flex items-center justify-center p-4 sm:p-8 bg-slate-100 dark:bg-slate-950/60 ${isFullscreen ? 'flex-1' : ''}`}>
+        <div className={`w-full flex items-center justify-center p-4 sm:p-8 bg-[#000000] ${isFullscreen ? 'flex-1' : ''}`}>
           <img
             src={streamUrl}
             alt={originalName}
@@ -165,21 +165,21 @@ export const FileViewer = ({
     );
   }
 
-  // 3. Video Player (Range request seekable)
+  // 3. Video Player
   if (kind === 'video') {
     return (
-      <div className="w-full bg-black rounded-2xl overflow-hidden shadow-soft-lg border border-slate-800 flex flex-col items-center justify-center">
-        <div className="w-full bg-slate-950 px-4 py-2 border-b border-slate-800 flex items-center justify-between text-xs text-slate-300">
-          <span className="font-semibold text-pink-400 truncate max-w-xs">{originalName}</span>
+      <div className="w-full bg-[#000000] rounded-2xl overflow-hidden border border-[#412D15] flex flex-col items-center justify-center">
+        <div className="w-full bg-[#000000] px-4 py-2 border-b border-[#412D15] flex items-center justify-between text-xs text-[#E1DCC9]">
+          <span className="font-semibold text-[#BC0202] truncate max-w-xs">{originalName}</span>
           <div className="flex items-center gap-2">
             {onToggleFullscreen && (
               <button
                 type="button"
                 onClick={onToggleFullscreen}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors flex items-center gap-1 font-medium"
+                className="px-2.5 py-1 rounded-lg bg-[#1F150C] hover:bg-[#412D15] border border-[#412D15] text-[#E1DCC9] transition-colors flex items-center gap-1 font-medium cursor-pointer"
                 title={isFullscreen ? 'Exit Full Size (Esc)' : 'Full Size Display'}
               >
-                {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-brand-400" /> : <Maximize2 className="w-3.5 h-3.5 text-brand-400" />}
+                {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-[#FF0000]" /> : <Maximize2 className="w-3.5 h-3.5 text-[#BC0202]" />}
                 <span className="hidden sm:inline">{isFullscreen ? 'Exit Full Size' : 'Full Size'}</span>
               </button>
             )}
@@ -200,17 +200,17 @@ export const FileViewer = ({
   // 4. Audio Player
   if (kind === 'audio') {
     return (
-      <div className="w-full max-w-2xl mx-auto p-8 sm:p-12 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-soft-lg space-y-6 text-center">
-        <div className="w-20 h-20 mx-auto rounded-3xl bg-amber-500/10 text-amber-500 flex items-center justify-center shadow-inner">
-          <Music className="w-10 h-10 animate-bounce duration-1000" />
+      <div className="w-full max-w-2xl mx-auto p-8 sm:p-12 bg-[#1F150C] rounded-2xl border border-[#412D15] space-y-6 text-center">
+        <div className="w-16 h-16 mx-auto rounded-2xl bg-[#000000] border border-[#830000] text-[#BC0202] flex items-center justify-center">
+          <Music className="w-8 h-8 animate-bounce duration-1000" />
         </div>
         <div className="space-y-1">
-          <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 truncate">
+          <h3 className="text-base sm:text-lg font-bold text-[#E1DCC9] truncate">
             {originalName}
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Audio playback stream</p>
+          <p className="text-xs text-[#E1DCC9]/60">Audio playback stream</p>
         </div>
-        <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-100 dark:border-slate-800">
+        <div className="p-3 bg-[#000000] rounded-xl border border-[#412D15]">
           <audio controls className="w-full outline-none">
             <source src={streamUrl} type={mimeType || 'audio/mpeg'} />
             Your browser does not support the audio element.
@@ -248,28 +248,28 @@ export const FileViewer = ({
   if (kind === 'text') {
     if (textLoading) {
       return (
-        <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
-          <Spinner size="lg" className="text-cyan-500" />
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Loading text content...</p>
+        <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-[#1F150C] rounded-2xl border border-[#412D15]">
+          <Spinner size="lg" className="text-[#FF0000]" />
+          <p className="text-xs sm:text-sm font-medium text-[#E1DCC9]/70">Loading text content...</p>
         </div>
       );
     }
 
     if (textError) {
       return (
-        <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-900/60 space-y-3">
-          <AlertCircle className="w-10 h-10 text-rose-500 mx-auto" />
-          <h4 className="font-semibold text-slate-800 dark:text-slate-200">Unable to load text</h4>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{textError}</p>
+        <div className="p-8 text-center bg-[#1F150C] rounded-2xl border border-[#830000] space-y-3">
+          <AlertCircle className="w-10 h-10 text-[#FF0000] mx-auto" />
+          <h4 className="font-bold text-[#E1DCC9]">Unable to load text</h4>
+          <p className="text-xs sm:text-sm text-[#E1DCC9]/70">{textError}</p>
         </div>
       );
     }
 
     return (
-      <div className="bg-slate-900 text-slate-100 rounded-2xl overflow-hidden shadow-soft-lg border border-slate-800 flex flex-col">
-        <div className="px-4 py-2.5 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between text-xs text-slate-400">
-          <span className="flex items-center gap-2 font-mono">
-            <Code className="w-4 h-4 text-cyan-400" />
+      <div className="bg-[#1F150C] text-[#E1DCC9] rounded-2xl overflow-hidden border border-[#412D15] flex flex-col">
+        <div className="px-4 py-2.5 bg-[#000000] border-b border-[#412D15] flex items-center justify-between text-xs text-[#E1DCC9]/70">
+          <span className="flex items-center gap-2 font-mono text-[#E1DCC9]">
+            <Code className="w-4 h-4 text-[#BC0202]" />
             {originalName}
           </span>
           <div className="flex items-center gap-2">
@@ -277,20 +277,20 @@ export const FileViewer = ({
               <button
                 type="button"
                 onClick={onToggleFullscreen}
-                className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors flex items-center gap-1"
+                className="px-2.5 py-1 rounded bg-[#1F150C] hover:bg-[#412D15] border border-[#412D15] text-[#E1DCC9] transition-colors flex items-center gap-1 cursor-pointer"
                 title={isFullscreen ? 'Exit Full Size (Esc)' : 'Full Size Display'}
               >
-                {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-brand-400" /> : <Maximize2 className="w-3.5 h-3.5 text-brand-400" />}
+                {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-[#FF0000]" /> : <Maximize2 className="w-3.5 h-3.5 text-[#BC0202]" />}
                 <span className="hidden sm:inline">{isFullscreen ? 'Exit Full Size' : 'Full Size'}</span>
               </button>
             )}
             <button
               onClick={copyTextToClipboard}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#1F150C] hover:bg-[#412D15] border border-[#412D15] text-[#E1DCC9] transition-colors cursor-pointer"
             >
               {copiedText ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <Check className="w-3.5 h-3.5 text-[#FF0000]" />
                   <span>Copied</span>
                 </>
               ) : (
@@ -302,7 +302,7 @@ export const FileViewer = ({
             </button>
           </div>
         </div>
-        <pre className={`p-5 font-mono text-xs sm:text-sm leading-relaxed overflow-auto text-slate-200 ${
+        <pre className={`p-5 font-mono text-xs sm:text-sm leading-relaxed overflow-auto text-[#E1DCC9] bg-[#000000] ${
           isFullscreen ? 'flex-1 max-h-[calc(100vh-140px)]' : 'max-h-[70vh]'
         }`}>
           {textContent}
@@ -324,21 +324,21 @@ export const FileViewer = ({
     );
   }
 
-  // 9. Unsupported preview fallback (Archives, ZIP, APK, Binaries, etc.)
+  // 9. Unsupported preview fallback
   return (
-    <div className="max-w-xl mx-auto p-8 sm:p-12 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-soft-lg text-center space-y-6">
-      <div className="w-20 h-20 mx-auto rounded-3xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center shadow-inner">
-        <FileQuestion className="w-10 h-10" />
+    <div className="max-w-xl mx-auto p-8 sm:p-12 bg-[#1F150C] rounded-2xl border border-[#412D15] text-center space-y-6">
+      <div className="w-16 h-16 mx-auto rounded-2xl bg-[#000000] border border-[#830000] text-[#BC0202] flex items-center justify-center">
+        <FileQuestion className="w-8 h-8" />
       </div>
 
       <div className="space-y-2">
-        <div className="inline-block px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-full text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+        <div className="inline-block px-3 py-1 bg-[#000000] rounded-full text-xs font-semibold text-[#E1DCC9]/70 border border-[#412D15] uppercase tracking-wider font-mono">
           {label}
         </div>
-        <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+        <h3 className="text-lg sm:text-xl font-bold text-[#E1DCC9]">
           Preview not available
         </h3>
-        <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+        <p className="text-xs sm:text-sm text-[#E1DCC9]/60 max-w-md mx-auto">
           This file type cannot be previewed in the browser, but you can download it securely.
         </p>
       </div>
@@ -346,7 +346,7 @@ export const FileViewer = ({
       <div className="pt-2">
         <a
           href={downloadUrl}
-          className="inline-flex items-center justify-center gap-2.5 w-full sm:w-auto px-8 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md shadow-brand-500/25 active:scale-95 transition-all"
+          className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3 rounded-xl bg-[#FF0000] hover:bg-[#BC0202] text-white font-bold text-xs sm:text-sm transition-all shadow-sm"
         >
           <Download className="w-4 h-4" />
           <span>Download File</span>

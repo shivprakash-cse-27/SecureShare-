@@ -2,15 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import {
   Shield,
-  Lock,
+  UploadCloud,
+  Eye,
   Sun,
   Moon,
-  UploadCloud,
-  FileSearch,
-  Eye,
-  FileCheck,
-  Github,
-  Heart
+  Menu,
+  X
 } from 'lucide-react';
 
 import UploadPage from './pages/UploadPage';
@@ -19,12 +16,15 @@ import LookupPage from './pages/LookupPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 export const App = () => {
-  // Theme state with localStorage + system preference fallback
+  // Theme state
   const [darkMode, setDarkMode] = useState(() => {
     const saved = localStorage.getItem('secureshare_theme');
     if (saved) return saved === 'dark';
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    return true; // Default to dark for premium SaaS aesthetic
   });
+
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const location = useLocation();
 
   useEffect(() => {
     if (darkMode) {
@@ -36,80 +36,133 @@ export const App = () => {
     }
   }, [darkMode]);
 
-  const location = useLocation();
+  // Close mobile drawer on route change
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
   const isUploadActive = location.pathname === '/';
   const isViewActive = location.pathname === '/view' || location.pathname === '/access' || location.pathname.startsWith('/f/');
 
   return (
-    <div className="min-h-full flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
-      {/* Top Header */}
-      <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md">
+    <div className="min-h-screen flex flex-col bg-[#000000] text-[#E1DCC9] selection:bg-[#830000] selection:text-white">
+      {/* Compact SaaS Navbar */}
+      <header className="sticky top-0 z-50 w-full bg-[#000000]/90 backdrop-blur-md border-b border-[#412D15]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          {/* Brand Logo & Tagline */}
+          {/* Brand Logo & Version */}
           <Link
             to="/"
-            className="flex items-center gap-3 group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-xl py-1 px-1.5 -ml-1.5 transition-all"
+            className="flex items-center gap-3 group focus:outline-none rounded-xl transition-all"
             aria-label="SecureShare Home"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-700 via-brand-600 to-indigo-500 text-white flex items-center justify-center shadow-md shadow-brand-500/25 group-hover:scale-105 transition-transform">
-              <Shield className="w-5 h-5 fill-white/20" />
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#830000] to-[#BC0202] text-white flex items-center justify-center shadow-sm border border-[#FF0000]/30 group-hover:scale-105 transition-transform">
+              <Shield className="w-5 h-5 fill-white/20 text-white" />
             </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
-                  SecureShare
-                </span>
-                <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-brand-50 dark:bg-brand-950/80 text-brand-600 dark:text-brand-400 border border-brand-200/60 dark:border-brand-800">
-                  v2.0
-                </span>
-              </div>
-              <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500 -mt-0.5 hidden xs:block">
-                Share Files. Keep Them Safe.
-              </p>
+            <div className="flex items-center gap-2">
+              <span className="text-lg font-extrabold tracking-tight text-[#E1DCC9] group-hover:text-white transition-colors">
+                SecureShare
+              </span>
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase bg-[#1F150C] text-[#FF0000] border border-[#830000]/60">
+                V2.0
+              </span>
             </div>
           </Link>
 
-          {/* Navigation Links & Controls */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Desktop Navigation Links & Controls */}
+          <nav className="hidden md:flex items-center gap-2">
             {/* Upload Button */}
             <Link
               to="/"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-150 ${
                 isUploadActive
-                  ? 'bg-brand-50 dark:bg-brand-950/80 text-brand-600 dark:text-brand-300 border border-brand-200/60 dark:border-brand-800/80'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                  ? 'bg-[#BC0202] text-white shadow-sm shadow-[#FF0000]/20'
+                  : 'text-[#E1DCC9]/80 hover:text-white hover:bg-[#1F150C]'
               }`}
             >
               <UploadCloud className="w-4 h-4" />
               <span>Upload</span>
             </Link>
 
-            {/* View / Access File Button */}
+            {/* View File Button */}
             <Link
               to="/view"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-150 ${
                 isViewActive
-                  ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/20'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                  ? 'bg-[#BC0202] text-white shadow-sm shadow-[#FF0000]/20'
+                  : 'text-[#E1DCC9]/80 hover:text-white hover:bg-[#1F150C]'
               }`}
             >
               <Eye className="w-4 h-4" />
               <span>View File</span>
             </Link>
 
-            {/* Dark / Light Mode Switch */}
+            {/* Theme Toggle */}
             <button
               type="button"
               onClick={() => setDarkMode(!darkMode)}
-              className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors ml-1"
+              className="p-2 text-[#E1DCC9]/70 hover:text-[#E1DCC9] hover:bg-[#1F150C] border border-transparent hover:border-[#412D15] rounded-xl transition-colors ml-1 cursor-pointer"
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             >
-              {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
+              {darkMode ? <Sun className="w-4 h-4 text-[#E1DCC9]" /> : <Moon className="w-4 h-4 text-[#E1DCC9]" />}
+            </button>
+          </nav>
+
+          {/* Mobile Hamburger Toggle */}
+          <div className="flex md:hidden items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 rounded-xl bg-[#1F150C] border border-[#412D15] text-[#E1DCC9] hover:text-white focus:outline-none cursor-pointer"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
+
+        {/* Mobile Slide-down Drawer */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-[#412D15] bg-[#000000] px-4 py-4 space-y-2 animate-in slide-in-from-top-2 duration-150">
+            <Link
+              to="/"
+              className={`flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+                isUploadActive
+                  ? 'bg-[#BC0202] text-white'
+                  : 'text-[#E1DCC9] bg-[#1F150C] border border-[#412D15]'
+              }`}
+            >
+              <UploadCloud className="w-4 h-4" />
+              <span>Upload</span>
+            </Link>
+
+            <Link
+              to="/view"
+              className={`flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+                isViewActive
+                  ? 'bg-[#BC0202] text-white'
+                  : 'text-[#E1DCC9] bg-[#1F150C] border border-[#412D15]'
+              }`}
+            >
+              <Eye className="w-4 h-4" />
+              <span>View File</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setDarkMode(!darkMode)}
+              className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-[#E1DCC9] bg-[#1F150C] border border-[#412D15]"
+            >
+              <span className="flex items-center gap-2">
+                {darkMode ? <Sun className="w-4 h-4 text-[#E1DCC9]" /> : <Moon className="w-4 h-4 text-[#E1DCC9]" />}
+                <span>Appearance</span>
+              </span>
+              <span className="text-xs uppercase font-mono text-[#E1DCC9]/60">
+                {darkMode ? 'Dark' : 'Light'}
+              </span>
+            </button>
+          </div>
+        )}
       </header>
 
       {/* Main Page Body */}
@@ -123,15 +176,15 @@ export const App = () => {
         </Routes>
       </main>
 
-      {/* Production Footer */}
-      <footer className="w-full border-t border-slate-200/80 dark:border-slate-800/80 bg-white/50 dark:bg-slate-900/50 py-6 mt-12">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 dark:text-slate-500">
-          <div className="flex items-center gap-2">
-            <Shield className="w-4 h-4 text-brand-500 shrink-0" />
+      {/* SaaS Production Footer */}
+      <footer className="w-full border-t border-[#412D15] bg-[#000000] py-6 mt-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#E1DCC9]/70">
+          <div className="flex items-center gap-2.5">
+            <Shield className="w-4 h-4 text-[#BC0202] shrink-0" />
             <span>Instant 6-Digit File Sharing &bull; Direct Previews &amp; Downloads</span>
           </div>
-          <div>
-            <span>&copy; {new Date().getFullYear()} SecureShare. Production Quality.</span>
+          <div className="font-mono text-[11px] text-[#E1DCC9]/60">
+            &copy; {new Date().getFullYear()} SecureShare. Production Quality.
           </div>
         </div>
       </footer>

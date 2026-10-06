@@ -9,27 +9,28 @@ export default {
     extend: {
       colors: {
         brand: {
-          50: '#eef2ff',
-          100: '#e0e7ff',
-          200: '#c7d2fe',
-          300: '#a5b4fc',
-          400: '#818cf8',
-          500: '#6366f1',
-          600: '#4f46e5',
-          700: '#4338ca',
-          800: '#3730a3',
-          900: '#312e81',
-          950: '#1e1b4b',
+          bg: '#000000',
+          surface: '#1F150C',
+          'surface-secondary': '#412D15',
+          text: '#E1DCC9',
+          'red-primary': '#830000',
+          'red-secondary': '#BC0202',
+          'red-accent': '#FF0000',
         }
       },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+      },
       borderRadius: {
-        '2xl': '1rem',
-        '3xl': '1.5rem',
+        'card': '14px',
+        'btn': '10px',
       },
       boxShadow: {
-        'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 2px 6px -2px rgba(0, 0, 0, 0.03)',
-        'soft-lg': '0 10px 30px -4px rgba(0, 0, 0, 0.07), 0 4px 10px -3px rgba(0, 0, 0, 0.04)',
-        'glow': '0 0 25px -5px rgba(99, 102, 241, 0.35)',
+        'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.4)',
+        'soft-lg': '0 10px 30px -4px rgba(0, 0, 0, 0.6)',
+        'red-sm': '0 0 15px rgba(255, 0, 0, 0.15)',
+        'red-md': '0 0 25px rgba(255, 0, 0, 0.25)',
       }
     },
   },
