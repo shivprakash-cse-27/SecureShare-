@@ -7,7 +7,7 @@ export const ProgressBar = ({ progress = 0, statusText = 'Uploading...' }) => {
     <div className="w-full space-y-2">
       <div className="flex justify-between items-center text-xs font-semibold text-[#E1DCC9]">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block w-2 h-2 rounded-full bg-[#FF0000] animate-pulse" />
+          <span className="inline-block w-2 h-2 rounded-full bg-[#E1DCC9] animate-pulse" />
           {statusText}
         </span>
         <span className="font-mono text-[#E1DCC9]">{clampedProgress}%</span>
@@ -15,7 +15,7 @@ export const ProgressBar = ({ progress = 0, statusText = 'Uploading...' }) => {
 
       <div className="w-full h-2.5 bg-[#000000] rounded-full overflow-hidden p-0.5 border border-[#412D15]">
         <div
-          className="h-full bg-gradient-to-r from-[#830000] via-[#BC0202] to-[#FF0000] rounded-full transition-all duration-300 ease-out shadow-sm"
+          className="h-full bg-gradient-to-r from-[#412D15] via-[#C9BF9E] to-[#E1DCC9] rounded-full transition-all duration-300 ease-out shadow-sm"
           style={{ width: `${clampedProgress}%` }}
           role="progressbar"
           aria-valuenow={clampedProgress}

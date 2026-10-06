@@ -19,12 +19,12 @@
   }
 
   ::selection {
-    background-color: #830000;
-    color: #FFFFFF;
+    background-color: #412D15;
+    color: #E1DCC9;
   }
 }
 
-/* Custom Scrollbars in brand palette */
+/* Custom Scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -40,5 +40,5 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #830000;
+  background: #E1DCC9;
 }

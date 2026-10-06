@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, Clock, HardDrive, FileBadge, Hash, ShieldCheck } from 'lucide-react';
+import { Calendar, Clock, HardDrive, FileBadge, Link2 } from 'lucide-react';
 import { formatBytes } from '../utils/formatBytes';
 import { getFileKind } from '../utils/getFileKind';
 import { getFileIcon } from './Dropzone';
@@ -38,8 +38,8 @@ export const FileInfoCard = ({ fileInfo }) => {
 
         {/* File Name & Headline */}
         <div className="space-y-1.5 min-w-0 flex-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-[#000000] text-[#FF0000] border border-[#830000] mb-1 font-mono">
-            <Hash className="w-3 h-3" />
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-[#000000] text-[#E1DCC9] border border-[#412D15] mb-1 font-mono">
+            <Link2 className="w-3 h-3 text-[#E1DCC9]" />
             <span>File ID: {fileId}</span>
           </div>
           <h2 className="text-lg sm:text-xl font-bold text-[#E1DCC9] break-words line-clamp-2">
@@ -55,7 +55,7 @@ export const FileInfoCard = ({ fileInfo }) => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
         <div className="p-3 bg-[#000000] rounded-xl border border-[#412D15] space-y-1">
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#E1DCC9]/50 uppercase tracking-wider">
-            <HardDrive className="w-3.5 h-3.5 text-[#BC0202]" />
+            <HardDrive className="w-3.5 h-3.5 text-[#E1DCC9]" />
             <span>File Size</span>
           </div>
           <p className="text-sm font-semibold text-[#E1DCC9] font-mono">
@@ -65,7 +65,7 @@ export const FileInfoCard = ({ fileInfo }) => {
 
         <div className="p-3 bg-[#000000] rounded-xl border border-[#412D15] space-y-1">
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#E1DCC9]/50 uppercase tracking-wider">
-            <FileBadge className="w-3.5 h-3.5 text-[#BC0202]" />
+            <FileBadge className="w-3.5 h-3.5 text-[#E1DCC9]" />
             <span>Format</span>
           </div>
           <p className="text-sm font-semibold text-[#E1DCC9] truncate">
@@ -75,7 +75,7 @@ export const FileInfoCard = ({ fileInfo }) => {
 
         <div className="p-3 bg-[#000000] rounded-xl border border-[#412D15] space-y-1">
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#E1DCC9]/50 uppercase tracking-wider">
-            <Calendar className="w-3.5 h-3.5 text-[#BC0202]" />
+            <Calendar className="w-3.5 h-3.5 text-[#E1DCC9]" />
             <span>Uploaded</span>
           </div>
           <p className="text-sm font-semibold text-[#E1DCC9] truncate">
@@ -85,7 +85,7 @@ export const FileInfoCard = ({ fileInfo }) => {
 
         <div className="p-3 bg-[#000000] rounded-xl border border-[#412D15] space-y-1">
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#E1DCC9]/50 uppercase tracking-wider">
-            <Clock className="w-3.5 h-3.5 text-[#BC0202]" />
+            <Clock className="w-3.5 h-3.5 text-[#E1DCC9]" />
             <span>Expires</span>
           </div>
           <p className="text-sm font-semibold text-[#E1DCC9] truncate">

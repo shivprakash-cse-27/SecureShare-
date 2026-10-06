@@ -6,22 +6,23 @@ import {
   ShieldCheck,
   FileText,
   ExternalLink,
-  Hash
+  Link2
 } from 'lucide-react';
+import { useBrandTheme } from '../context/ThemeContext';
 
 export const LookupPage = () => {
+  const { theme } = useBrandTheme();
+  const isCrimson = theme === 'crimson';
+
   const [fileInput, setFileInput] = useState('');
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  // Extract alphanumeric file ID if user pasted full URL or path
   const extractFileId = (input) => {
     if (!input) return '';
     const trimmed = input.trim();
-    // If full URL e.g. http://localhost:5173/f/abc123xyz or /f/abc123xyz
     const match = trimmed.match(/\/f\/([a-zA-Z0-9_-]+)/);
     if (match) return match[1];
-    // Otherwise sanitize alphanumeric
     return trimmed.replace(/[^a-zA-Z0-9_-]/g, '');
   };
 
@@ -42,11 +43,15 @@ export const LookupPage = () => {
 
   return (
     <div className="w-full max-w-xl mx-auto py-10 sm:py-16 px-4 sm:px-6 space-y-6 animate-in fade-in duration-200">
-      <div className="bg-[#1F150C] border border-[#412D15] rounded-2xl p-6 sm:p-10 shadow-xl space-y-6">
+      <div className={`bg-[#1F150C] border rounded-3xl p-6 sm:p-10 shadow-xl space-y-6 transition-colors ${
+        isCrimson ? 'border-[#830000]/70' : 'border-[#412D15]'
+      }`}>
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 mx-auto rounded-xl bg-[#000000] border border-[#830000] text-[#FF0000] flex items-center justify-center shadow-sm">
-            <FileSearch className="w-6 h-6" />
+          <div className={`w-14 h-14 mx-auto rounded-2xl bg-[#000000] border flex items-center justify-center shadow-sm ${
+            isCrimson ? 'border-[#830000] text-[#FF0000]' : 'border-[#412D15] text-[#E1DCC9]'
+          }`}>
+            <FileSearch className="w-7 h-7" />
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-[#E1DCC9]">
             Access &amp; View Secure File
@@ -64,7 +69,7 @@ export const LookupPage = () => {
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#E1DCC9]/40">
-                <Hash className="w-4 h-4 text-[#BC0202]" />
+                <Link2 className={`w-4 h-4 ${isCrimson ? 'text-[#FF0000]' : 'text-[#E1DCC9]/70'}`} />
               </div>
               <input
                 type="text"
@@ -74,13 +79,15 @@ export const LookupPage = () => {
                   if (error) setError('');
                 }}
                 placeholder="e.g. 123456 or /f/123456"
-                className="w-full pl-10 pr-4 py-3 text-sm bg-[#000000] border border-[#412D15] rounded-xl focus:border-[#FF0000] outline-none text-[#E1DCC9] placeholder-[#E1DCC9]/30 font-mono tracking-wider transition-colors"
+                className={`w-full pl-10 pr-4 py-3 text-sm bg-[#000000] border rounded-xl outline-none text-[#E1DCC9] placeholder-[#E1DCC9]/30 font-mono tracking-wider transition-colors ${
+                  isCrimson ? 'border-[#830000]/60 focus:border-[#FF0000]' : 'border-[#412D15] focus:border-[#E1DCC9]'
+                }`}
                 autoFocus
               />
             </div>
 
             {error && (
-              <p className="text-xs font-semibold text-[#FF0000] pt-1">
+              <p className="text-xs font-semibold text-rose-400 pt-1">
                 {error}
               </p>
             )}
@@ -88,7 +95,11 @@ export const LookupPage = () => {
 
           <button
             type="submit"
-            className="w-full py-3.5 px-6 rounded-xl bg-[#FF0000] hover:bg-[#BC0202] active:bg-[#830000] text-white font-bold text-sm transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+            className={`w-full py-3.5 px-6 rounded-xl font-extrabold text-sm transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-md ${
+              isCrimson
+                ? 'bg-gradient-to-r from-[#FF0000] via-[#BC0202] to-[#830000] hover:brightness-110 text-white shadow-[#FF0000]/25'
+                : 'bg-gradient-to-r from-[#E1DCC9] via-[#D5CCA6] to-[#C8BEA0] hover:from-white hover:to-[#E1DCC9] text-[#1F150C]'
+            }`}
           >
             <span>Access &amp; View File</span>
             <ArrowRight className="w-4 h-4" />
@@ -104,9 +115,13 @@ export const LookupPage = () => {
             <button
               type="button"
               onClick={() => handleQuickAccess('987654')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#000000] hover:bg-[#412D15] text-[#E1DCC9] border border-[#412D15] hover:border-[#830000] text-xs font-semibold transition-colors cursor-pointer"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#000000] border text-xs font-semibold transition-colors cursor-pointer ${
+                isCrimson
+                  ? 'border-[#830000]/60 text-[#E1DCC9] hover:border-[#FF0000]'
+                  : 'border-[#412D15] text-[#E1DCC9] hover:border-[#E1DCC9]/40'
+              }`}
             >
-              <FileText className="w-3.5 h-3.5 text-[#BC0202]" />
+              <FileText className={`w-3.5 h-3.5 ${isCrimson ? 'text-[#FF0000]' : 'text-[#E1DCC9]'}`} />
               <span>test_custom_id.txt (ID: 987654)</span>
               <ExternalLink className="w-3 h-3 ml-0.5 opacity-60" />
             </button>
@@ -115,7 +130,7 @@ export const LookupPage = () => {
 
         {/* Security Assurance */}
         <div className="flex items-center justify-center gap-2 text-xs text-[#E1DCC9]/60 pt-1">
-          <ShieldCheck className="w-4 h-4 text-[#BC0202]" />
+          <ShieldCheck className={`w-4 h-4 ${isCrimson ? 'text-[#FF0000]' : 'text-[#E1DCC9]'}`} />
           <span>Direct 6-Digit Access &bull; No password needed</span>
         </div>
       </div>

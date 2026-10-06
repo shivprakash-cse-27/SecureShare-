@@ -4,39 +4,26 @@ import {
   Shield,
   UploadCloud,
   Eye,
-  Sun,
-  Moon,
   Menu,
-  X
+  X,
+  Palette,
+  Flame,
+  Sun
 } from 'lucide-react';
 
+import { useBrandTheme } from './context/ThemeContext';
 import UploadPage from './pages/UploadPage';
 import AccessPage from './pages/AccessPage';
 import LookupPage from './pages/LookupPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 export const App = () => {
-  // Theme state
-  const [darkMode, setDarkMode] = useState(() => {
-    const saved = localStorage.getItem('secureshare_theme');
-    if (saved) return saved === 'dark';
-    return true; // Default to dark for premium SaaS aesthetic
-  });
-
+  const { theme, toggleTheme, setTheme } = useBrandTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
 
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('secureshare_theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('secureshare_theme', 'light');
-    }
-  }, [darkMode]);
+  const isCrimson = theme === 'crimson';
 
-  // Close mobile drawer on route change
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
@@ -45,9 +32,30 @@ export const App = () => {
   const isViewActive = location.pathname === '/view' || location.pathname === '/access' || location.pathname.startsWith('/f/');
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#000000] text-[#E1DCC9] selection:bg-[#830000] selection:text-white">
-      {/* Compact SaaS Navbar */}
-      <header className="sticky top-0 z-50 w-full bg-[#000000]/90 backdrop-blur-md border-b border-[#412D15]">
+    <div className={`min-h-screen flex flex-col bg-[#000000] text-[#E1DCC9] relative overflow-x-hidden ${
+      isCrimson ? 'selection:bg-[#830000] selection:text-white' : 'selection:bg-[#412D15] selection:text-[#E1DCC9]'
+    }`}>
+      {/* Ambient Background Glows dynamically adapting to the active theme */}
+      {isCrimson ? (
+        <>
+          {/* Crimson Red Glows matching media_1791297033504.jpg */}
+          <div className="absolute top-0 left-0 w-[550px] h-[550px] bg-gradient-to-br from-[#FF0000]/25 via-[#830000]/15 to-transparent rounded-full blur-3xl pointer-events-none -translate-x-1/3 -translate-y-1/3 transition-all duration-700" />
+          <div className="absolute top-1/4 right-0 w-[600px] h-[600px] bg-gradient-to-bl from-[#BC0202]/20 via-[#830000]/10 to-transparent rounded-full blur-3xl pointer-events-none translate-x-1/3 transition-all duration-700" />
+          <div className="absolute bottom-0 left-1/4 w-[700px] h-[700px] bg-[#830000]/15 rounded-full blur-3xl pointer-events-none transition-all duration-700" />
+        </>
+      ) : (
+        <>
+          {/* Bronze Cream Glows matching media_1791296273595.jpg */}
+          <div className="absolute top-0 left-0 w-96 h-96 bg-[#412D15]/25 rounded-full blur-3xl pointer-events-none -translate-x-1/2 -translate-y-1/2 transition-all duration-700" />
+          <div className="absolute top-1/4 right-0 w-[500px] h-[500px] bg-[#412D15]/20 rounded-full blur-3xl pointer-events-none translate-x-1/3 transition-all duration-700" />
+          <div className="absolute bottom-0 left-1/4 w-[600px] h-[600px] bg-[#412D15]/15 rounded-full blur-3xl pointer-events-none transition-all duration-700" />
+        </>
+      )}
+
+      {/* Navbar supporting both themes */}
+      <header className={`sticky top-0 z-50 w-full bg-[#000000]/90 backdrop-blur-md border-b transition-colors duration-300 ${
+        isCrimson ? 'border-[#830000]/60' : 'border-[#412D15]'
+      }`}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           {/* Brand Logo & Version */}
           <Link
@@ -55,28 +63,38 @@ export const App = () => {
             className="flex items-center gap-3 group focus:outline-none rounded-xl transition-all"
             aria-label="SecureShare Home"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#830000] to-[#BC0202] text-white flex items-center justify-center shadow-sm border border-[#FF0000]/30 group-hover:scale-105 transition-transform">
-              <Shield className="w-5 h-5 fill-white/20 text-white" />
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-sm transition-all ${
+              isCrimson
+                ? 'bg-gradient-to-br from-[#830000] to-[#BC0202] border border-[#FF0000]/40 text-white shadow-[#FF0000]/20'
+                : 'bg-[#1F150C] border border-[#412D15] text-[#E1DCC9]'
+            }`}>
+              <Shield className={`w-5 h-5 ${isCrimson ? 'fill-white/20 text-white' : 'fill-[#E1DCC9]/10 text-[#E1DCC9]'}`} />
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-lg font-extrabold tracking-tight text-[#E1DCC9] group-hover:text-white transition-colors">
+              <span className="text-lg font-bold tracking-tight text-[#E1DCC9] group-hover:text-white transition-colors">
                 SecureShare
               </span>
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase bg-[#1F150C] text-[#FF0000] border border-[#830000]/60">
+              <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono transition-colors ${
+                isCrimson
+                  ? 'bg-[#1F150C] text-[#FF0000] border border-[#830000]'
+                  : 'bg-[#1F150C] text-[#E1DCC9]/70 border border-[#412D15]'
+              }`}>
                 V2.0
               </span>
             </div>
           </Link>
 
-          {/* Desktop Navigation Links & Controls */}
-          <nav className="hidden md:flex items-center gap-2">
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-3">
             {/* Upload Button */}
             <Link
               to="/"
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-150 ${
+              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-150 shadow-sm ${
                 isUploadActive
-                  ? 'bg-[#BC0202] text-white shadow-sm shadow-[#FF0000]/20'
-                  : 'text-[#E1DCC9]/80 hover:text-white hover:bg-[#1F150C]'
+                  ? isCrimson
+                    ? 'bg-gradient-to-r from-[#FF0000] to-[#BC0202] text-white shadow-[#FF0000]/25'
+                    : 'bg-[#E1DCC9] text-[#1F150C] hover:bg-white'
+                  : 'bg-transparent text-[#E1DCC9] hover:text-white hover:bg-[#1F150C] border border-[#412D15]'
               }`}
             >
               <UploadCloud className="w-4 h-4" />
@@ -86,30 +104,58 @@ export const App = () => {
             {/* View File Button */}
             <Link
               to="/view"
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-150 ${
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 ${
                 isViewActive
-                  ? 'bg-[#BC0202] text-white shadow-sm shadow-[#FF0000]/20'
-                  : 'text-[#E1DCC9]/80 hover:text-white hover:bg-[#1F150C]'
+                  ? isCrimson
+                    ? 'bg-[#BC0202] text-white shadow-sm shadow-[#FF0000]/20'
+                    : 'bg-[#E1DCC9] text-[#1F150C] font-bold shadow-sm'
+                  : 'text-[#E1DCC9] hover:text-white hover:bg-[#1F150C]'
               }`}
             >
               <Eye className="w-4 h-4" />
               <span>View File</span>
             </Link>
 
-            {/* Theme Toggle */}
+            {/* Interactive Theme Switcher Toggle Pill */}
             <button
               type="button"
-              onClick={() => setDarkMode(!darkMode)}
-              className="p-2 text-[#E1DCC9]/70 hover:text-[#E1DCC9] hover:bg-[#1F150C] border border-transparent hover:border-[#412D15] rounded-xl transition-colors ml-1 cursor-pointer"
-              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={toggleTheme}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 border cursor-pointer ${
+                isCrimson
+                  ? 'bg-[#1F150C] border-[#830000] text-[#FF0000] hover:border-[#FF0000] shadow-sm'
+                  : 'bg-[#1F150C] border-[#412D15] text-[#E1DCC9] hover:border-[#E1DCC9]/60 shadow-sm'
+              }`}
+              title={isCrimson ? 'Switch to Bronze Cream Theme' : 'Switch to Crimson Red Theme'}
             >
-              {darkMode ? <Sun className="w-4 h-4 text-[#E1DCC9]" /> : <Moon className="w-4 h-4 text-[#E1DCC9]" />}
+              {isCrimson ? (
+                <>
+                  <Flame className="w-3.5 h-3.5 text-[#FF0000]" />
+                  <span>Crimson Red</span>
+                </>
+              ) : (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-[#E1DCC9]" />
+                  <span>Bronze Cream</span>
+                </>
+              )}
             </button>
           </nav>
 
-          {/* Mobile Hamburger Toggle */}
+          {/* Mobile Menu Toggle */}
           <div className="flex md:hidden items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className={`p-2 rounded-xl border text-xs font-bold transition-all ${
+                isCrimson
+                  ? 'bg-[#1F150C] border-[#830000] text-[#FF0000]'
+                  : 'bg-[#1F150C] border-[#412D15] text-[#E1DCC9]'
+              }`}
+              aria-label="Toggle brand theme"
+            >
+              {isCrimson ? <Flame className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            </button>
+
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -126,9 +172,9 @@ export const App = () => {
           <div className="md:hidden border-t border-[#412D15] bg-[#000000] px-4 py-4 space-y-2 animate-in slide-in-from-top-2 duration-150">
             <Link
               to="/"
-              className={`flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+              className={`flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-bold transition-all ${
                 isUploadActive
-                  ? 'bg-[#BC0202] text-white'
+                  ? isCrimson ? 'bg-[#FF0000] text-white' : 'bg-[#E1DCC9] text-[#1F150C]'
                   : 'text-[#E1DCC9] bg-[#1F150C] border border-[#412D15]'
               }`}
             >
@@ -140,7 +186,7 @@ export const App = () => {
               to="/view"
               className={`flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
                 isViewActive
-                  ? 'bg-[#BC0202] text-white'
+                  ? isCrimson ? 'bg-[#BC0202] text-white' : 'bg-[#E1DCC9] text-[#1F150C] font-bold'
                   : 'text-[#E1DCC9] bg-[#1F150C] border border-[#412D15]'
               }`}
             >
@@ -148,25 +194,40 @@ export const App = () => {
               <span>View File</span>
             </Link>
 
-            <button
-              type="button"
-              onClick={() => setDarkMode(!darkMode)}
-              className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-[#E1DCC9] bg-[#1F150C] border border-[#412D15]"
-            >
-              <span className="flex items-center gap-2">
-                {darkMode ? <Sun className="w-4 h-4 text-[#E1DCC9]" /> : <Moon className="w-4 h-4 text-[#E1DCC9]" />}
-                <span>Appearance</span>
-              </span>
-              <span className="text-xs uppercase font-mono text-[#E1DCC9]/60">
-                {darkMode ? 'Dark' : 'Light'}
-              </span>
-            </button>
+            {/* Mobile Theme Selector Switch */}
+            <div className="pt-2 border-t border-[#412D15] flex gap-2">
+              <button
+                type="button"
+                onClick={() => setTheme('crimson')}
+                className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all ${
+                  isCrimson
+                    ? 'bg-[#1F150C] border-[#FF0000] text-[#FF0000]'
+                    : 'bg-[#000000] border-[#412D15] text-[#E1DCC9]/60'
+                }`}
+              >
+                <Flame className="w-3.5 h-3.5" />
+                <span>Crimson Theme</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTheme('bronze')}
+                className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all ${
+                  !isCrimson
+                    ? 'bg-[#1F150C] border-[#E1DCC9] text-[#E1DCC9]'
+                    : 'bg-[#000000] border-[#412D15] text-[#E1DCC9]/60'
+                }`}
+              >
+                <Sun className="w-3.5 h-3.5" />
+                <span>Bronze Theme</span>
+              </button>
+            </div>
           </div>
         )}
       </header>
 
       {/* Main Page Body */}
-      <main className="flex-1 flex flex-col justify-start">
+      <main className="flex-1 flex flex-col justify-start relative z-10">
         <Routes>
           <Route path="/" element={<UploadPage />} />
           <Route path="/view" element={<LookupPage />} />
@@ -176,15 +237,17 @@ export const App = () => {
         </Routes>
       </main>
 
-      {/* SaaS Production Footer */}
-      <footer className="w-full border-t border-[#412D15] bg-[#000000] py-6 mt-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#E1DCC9]/70">
-          <div className="flex items-center gap-2.5">
-            <Shield className="w-4 h-4 text-[#BC0202] shrink-0" />
+      {/* Footer matching screenshots */}
+      <footer className={`w-full border-t bg-[#000000] py-6 mt-16 relative z-10 transition-colors ${
+        isCrimson ? 'border-[#830000]/60' : 'border-[#412D15]'
+      }`}>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#E1DCC9]/60">
+          <div className="flex items-center gap-2">
+            <Shield className={`w-4 h-4 shrink-0 ${isCrimson ? 'text-[#FF0000]' : 'text-[#E1DCC9]/70'}`} />
             <span>Instant 6-Digit File Sharing &bull; Direct Previews &amp; Downloads</span>
           </div>
           <div className="font-mono text-[11px] text-[#E1DCC9]/60">
-            &copy; {new Date().getFullYear()} SecureShare. Production Quality.
+            &copy; 2026 SecureShare. Production Quality.
           </div>
         </div>
       </footer>

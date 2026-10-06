@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const Spinner = ({ size = 'md', className = 'text-[#FF0000]' }) => {
+export const Spinner = ({ size = 'md', className = 'text-[#E1DCC9]' }) => {
   const sizeClasses = {
     sm: 'w-4 h-4 border-2',
     md: 'w-6 h-6 border-2',

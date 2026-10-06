@@ -5,15 +5,14 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
-  Clock,
   Maximize2,
   Minimize2,
   Copy,
   Check,
-  Hash,
-  Share2
+  Link2
 } from 'lucide-react';
 
+import { useBrandTheme } from '../context/ThemeContext';
 import { getFileInfoApi, getStreamUrl, getDownloadUrl } from '../api';
 import FileInfoCard from '../components/FileInfoCard';
 import FileViewer from '../components/FileViewer';
@@ -25,26 +24,24 @@ import { getFileIcon } from '../components/Dropzone';
 
 export const AccessPage = () => {
   const { fileId } = useParams();
+  const { theme } = useBrandTheme();
+  const isCrimson = theme === 'crimson';
 
-  // Loading & File Metadata State
   const [loadingInfo, setLoadingInfo] = useState(true);
   const [fileInfo, setFileInfo] = useState(null);
   const [notFoundOrExpired, setNotFoundOrExpired] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // View state
-  const [viewMode, setViewMode] = useState('preview'); // 'preview' | 'details'
+  const [viewMode, setViewMode] = useState('preview');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Toast
   const [toast, setToast] = useState(null);
 
   const showToast = (message, type = 'info') => {
     setToast({ message, type });
   };
 
-  // Fullscreen toggle handler
   const toggleFullscreen = () => {
     if (!isFullscreen) {
       setIsFullscreen(true);
@@ -70,7 +67,6 @@ export const AccessPage = () => {
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
-  // Load initial file metadata on mount
   useEffect(() => {
     let isMounted = true;
 
@@ -122,11 +118,10 @@ export const AccessPage = () => {
     }
   };
 
-  // Loading Screen
   if (loadingInfo) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 space-y-4">
-        <Spinner size="xl" className="text-[#FF0000]" />
+        <Spinner size="xl" className={isCrimson ? 'text-[#FF0000]' : 'text-[#E1DCC9]'} />
         <p className="text-xs sm:text-sm font-semibold text-[#E1DCC9]/70 font-mono">
           Loading file via 6-digit ID...
         </p>
@@ -134,11 +129,12 @@ export const AccessPage = () => {
     );
   }
 
-  // Not Found / Expired Screen
   if (notFoundOrExpired || !fileInfo) {
     return (
       <div className="max-w-lg mx-auto py-12 px-4 text-center space-y-6 animate-in fade-in duration-200">
-        <div className="w-16 h-16 mx-auto rounded-2xl bg-[#1F150C] border border-[#830000] text-[#FF0000] flex items-center justify-center shadow-md">
+        <div className={`w-16 h-16 mx-auto rounded-2xl bg-[#1F150C] border flex items-center justify-center shadow-md ${
+          isCrimson ? 'border-[#830000] text-[#FF0000]' : 'border-[#412D15] text-[#E1DCC9]'
+        }`}>
           <AlertTriangle className="w-8 h-8" />
         </div>
         <div className="space-y-2">
@@ -152,7 +148,11 @@ export const AccessPage = () => {
         <div className="pt-2">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FF0000] hover:bg-[#BC0202] text-white font-semibold text-xs sm:text-sm transition-all"
+            className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-sm ${
+              isCrimson
+                ? 'bg-gradient-to-r from-[#FF0000] to-[#BC0202] text-white shadow-[#FF0000]/25'
+                : 'bg-gradient-to-r from-[#E1DCC9] to-[#C9BF9E] text-[#1F150C]'
+            }`}
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Upload a New File</span>
@@ -162,7 +162,6 @@ export const AccessPage = () => {
     );
   }
 
-  // Current file data
   const currentFile = fileInfo;
   const { originalName, mimeType, size } = currentFile;
   const { label } = getFileKind(originalName, mimeType);
@@ -182,7 +181,9 @@ export const AccessPage = () => {
       )}
 
       {/* Top File Dashboard Bar */}
-      <div className="bg-[#1F150C] border border-[#412D15] rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className={`bg-[#1F150C] border rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
+        isCrimson ? 'border-[#830000]/70' : 'border-[#412D15]'
+      }`}>
         {/* File identity */}
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="p-3 rounded-xl bg-[#000000] border border-[#412D15] shrink-0">
@@ -193,8 +194,10 @@ export const AccessPage = () => {
               <h1 className="text-base sm:text-lg font-bold text-[#E1DCC9] truncate">
                 {originalName}
               </h1>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#000000] text-[#FF0000] border border-[#830000]">
-                <Hash className="w-3 h-3" /> {fileId}
+              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#000000] border ${
+                isCrimson ? 'border-[#830000] text-[#FF0000]' : 'border-[#412D15] text-[#E1DCC9]'
+              }`}>
+                <Link2 className="w-3 h-3" /> {fileId}
               </span>
             </div>
             <div className="flex items-center gap-2 text-xs text-[#E1DCC9]/60 font-mono mt-0.5">
@@ -202,7 +205,7 @@ export const AccessPage = () => {
               <span>&bull;</span>
               <span>{label}</span>
               <span>&bull;</span>
-              <span className="text-[#FF0000] flex items-center gap-1 font-sans font-semibold">
+              <span className={`flex items-center gap-1 font-sans font-semibold ${isCrimson ? 'text-[#FF0000]' : 'text-[#E1DCC9]'}`}>
                 <CheckCircle2 className="w-3 h-3" /> Ready
               </span>
             </div>
@@ -211,7 +214,6 @@ export const AccessPage = () => {
 
         {/* Action Controls */}
         <div className="flex items-center flex-wrap gap-2 shrink-0">
-          {/* Details / Preview Switch */}
           <button
             type="button"
             onClick={() => setViewMode(viewMode === 'preview' ? 'details' : 'preview')}
@@ -220,7 +222,6 @@ export const AccessPage = () => {
             {viewMode === 'preview' ? 'File Details' : 'View File'}
           </button>
 
-          {/* Copy Share Link */}
           <button
             type="button"
             onClick={handleCopyLink}
@@ -229,18 +230,17 @@ export const AccessPage = () => {
           >
             {copiedLink ? (
               <>
-                <Check className="w-3.5 h-3.5 text-[#FF0000]" />
+                <Check className={`w-3.5 h-3.5 ${isCrimson ? 'text-[#FF0000]' : 'text-[#E1DCC9]'}`} />
                 <span>Copied</span>
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5 text-[#BC0202]" />
+                <Copy className={`w-3.5 h-3.5 ${isCrimson ? 'text-[#FF0000]' : 'text-[#E1DCC9]'}`} />
                 <span>Copy Link</span>
               </>
             )}
           </button>
 
-          {/* Fullscreen / Full Size Display */}
           <button
             type="button"
             onClick={toggleFullscreen}
@@ -249,12 +249,12 @@ export const AccessPage = () => {
           >
             {isFullscreen ? (
               <>
-                <Minimize2 className="w-3.5 h-3.5 text-[#FF0000]" />
+                <Minimize2 className={`w-3.5 h-3.5 ${isCrimson ? 'text-[#FF0000]' : 'text-[#E1DCC9]'}`} />
                 <span>Exit Full Size</span>
               </>
             ) : (
               <>
-                <Maximize2 className="w-3.5 h-3.5 text-[#BC0202]" />
+                <Maximize2 className={`w-3.5 h-3.5 ${isCrimson ? 'text-[#FF0000]' : 'text-[#E1DCC9]'}`} />
                 <span>Full Size</span>
               </>
             )}
@@ -264,7 +264,11 @@ export const AccessPage = () => {
           <a
             href={downloadUrl}
             download={originalName}
-            className="px-4 py-2 rounded-xl bg-[#FF0000] hover:bg-[#BC0202] text-white font-bold text-xs transition-all flex items-center gap-1.5 shadow-sm"
+            className={`px-4 py-2 rounded-xl font-bold text-xs transition-all flex items-center gap-1.5 shadow-sm ${
+              isCrimson
+                ? 'bg-gradient-to-r from-[#FF0000] to-[#BC0202] text-white shadow-[#FF0000]/25'
+                : 'bg-gradient-to-r from-[#E1DCC9] to-[#C9BF9E] hover:from-white hover:to-[#E1DCC9] text-[#1F150C]'
+            }`}
           >
             <Download className="w-3.5 h-3.5" />
             <span>Download</span>
@@ -283,13 +287,17 @@ export const AccessPage = () => {
       >
         {/* Fullscreen Floating Bar */}
         {isFullscreen && (
-          <div className="bg-[#1F150C] border border-[#412D15] rounded-xl px-4 py-2.5 mb-3 flex items-center justify-between text-xs text-[#E1DCC9] shrink-0">
+          <div className={`bg-[#1F150C] border rounded-xl px-4 py-2.5 mb-3 flex items-center justify-between text-xs text-[#E1DCC9] shrink-0 ${
+            isCrimson ? 'border-[#830000]/70' : 'border-[#412D15]'
+          }`}>
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="p-1 rounded bg-[#000000] border border-[#412D15]">
                 {getFileIcon(originalName, mimeType, 'w-4 h-4')}
               </div>
               <span className="font-bold truncate max-w-xs sm:max-w-md">{originalName}</span>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#000000] text-[#FF0000] border border-[#830000] hidden sm:inline">
+              <span className={`px-2 py-0.5 rounded text-[10px] font-mono border hidden sm:inline ${
+                isCrimson ? 'border-[#830000] text-[#FF0000]' : 'border-[#412D15] text-[#E1DCC9]'
+              }`}>
                 ID: {fileId}
               </span>
             </div>
@@ -305,7 +313,11 @@ export const AccessPage = () => {
               <a
                 href={downloadUrl}
                 download={originalName}
-                className="px-3 py-1.5 rounded-lg bg-[#FF0000] hover:bg-[#BC0202] text-white flex items-center gap-1.5 font-semibold transition-colors"
+                className={`px-3.5 py-1.5 rounded-lg font-bold transition-colors flex items-center gap-1.5 ${
+                  isCrimson
+                    ? 'bg-gradient-to-r from-[#FF0000] to-[#BC0202] text-white'
+                    : 'bg-gradient-to-r from-[#E1DCC9] to-[#C9BF9E] text-[#1F150C]'
+                }`}
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download</span>
