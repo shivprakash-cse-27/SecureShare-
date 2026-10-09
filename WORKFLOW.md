@@ -33,11 +33,14 @@ flowchart TD
         G --> H[Success Card:\n6-Digit ID & Share Link]
     end
 
-    subgraph Backend["⚙️ Backend & Storage (Render / Express)"]
+    subgraph Backend["⚙️ Backend & Storage (Cloudinary + Render / Express)"]
         F -.->|POST /api/files/upload| S1[Multer Multipart Handler]
         S1 --> S2[Validate Size, Ext & Rate-Limits]
-        S2 --> S3[Store File in Storage Directory]
-        S3 --> S4[Write Record to MongoDB Atlas\nwith expiresAt Timestamp]
+        S2 --> S3{Cloudinary Configured?}
+        S3 -->|Yes| S3A[Upload to Cloudinary CDN\nImage / Video / Raw Doc\nPurge Local Temp File]
+        S3 -->|No / Local Dev| S3B[Store on Local Disk]
+        S3A --> S4[Write Record to MongoDB Atlas\nwith Cloudinary URL & Public ID]
+        S3B --> S4
         S4 -.->|201 Created| H
     end
 
@@ -75,7 +78,7 @@ sequenceDiagram
     actor User as Sender (Browser)
     participant UI as UploadPage (React)
     participant API as Express API (/api/files)
-    participant Disk as Local / Cloud Storage
+    participant Cloud as Cloudinary CDN
     participant DB as MongoDB Atlas
 
     User->>UI: Drop file onto Dropzone or browse files
@@ -86,8 +89,14 @@ sequenceDiagram
     UI->>API: POST /api/files/upload (multipart/form-data)
     Note over UI,API: Axios onUploadProgress updates progress bar in real time (0-100%)
     API->>API: uploadLimiter enforces rate-limits (max 20/hr per IP)
-    API->>Disk: Stream file to storage with collision-proof filename
-    API->>DB: Save document (fileId, originalName, size, mimeType, expiresAt)
+    alt Cloudinary Configured (Production / Render)
+        API->>Cloud: Upload to Cloudinary (image / video / raw doc)
+        Cloud-->>API: Returns secureUrl & publicId
+        API->>API: Unlink temporary local upload file
+    else Local Storage Fallback
+        API->>API: Keep file in private local server/uploads/ directory
+    end
+    API->>DB: Save document (fileId, storageType, cloudinaryUrl, publicId, expiresAt)
     DB-->>API: Document saved
     API-->>UI: 201 Created (fileId, link, expiresAt)
     UI->>User: Render CopyLinkBox with 6-digit ID, link, and 1-click copy buttons
@@ -241,6 +250,51 @@ flowchart LR
 * **Brute-Force Rate Limiting**: Verification endpoints enforce IP + File ID rate-limiting to prevent automated ID enumeration.
 * **CORS Whitelist**: Restricts API calls to authorized origins (Vercel production and localhost development).
 
+### Cloudinary Cloud Storage & Streaming Architecture:
+SecureShare integrates a dual-mode storage engine designed specifically for platforms like **Render** where containers have ephemeral disks (local files vanish on container sleep or deployment):
+
+```mermaid
+flowchart TD
+    FileIn[Uploaded File] --> ConfigCheck{Cloudinary Configured?}
+    
+    ConfigCheck -->|Yes| CloudUp[Cloudinary Upload Engine]
+    ConfigCheck -->|No| LocalUp[Local Disk Storage Engine]
+    
+    CloudUp --> TypeDetect{Inspect MIME & Extension}
+    TypeDetect -->|image/*| ImgResource[resource_type: 'image']
+    TypeDetect -->|video/* or audio/*| VidResource[resource_type: 'video']
+    TypeDetect -->|PDF, Office, Code, Archive| RawResource[resource_type: 'raw'\nPreserves extension in public_id]
+    
+    ImgResource --> CloudCDN[(Cloudinary CDN)]
+    VidResource --> CloudCDN
+    RawResource --> CloudCDN
+    
+    CloudCDN --> SaveDB[Persist cloudinaryUrl, publicId & resourceType to MongoDB]
+    LocalUp --> SaveDBLocal[Persist storedName to MongoDB]
+    
+    subgraph Serving["Streaming & Delivery Proxy"]
+        ClientReq[GET /api/files/:id/stream] --> ProxyStream[Node.js HTTPS Streaming Proxy]
+        ProxyStream -->|Range Requests 206| BrowserPlayer[Browser Audio / Video Player]
+        ProxyStream -->|Inline Disposition| BrowserDoc[PDF / Office In-Browser Iframe]
+        
+        ClientDownload[GET /api/files/:id/download] --> ProxyDown[Attachment Streaming Proxy]
+        ProxyDown -->|Content-Disposition: attachment| LocalSave[Download with Original Filename]
+    end
+```
+
+1. **Persistent Multi-Region Storage**: Uploads are saved to Cloudinary's global CDN, ensuring files remain accessible even after dyno restarts on Render.
+2. **Smart Resource-Type Routing**:
+   - `image/*` mapped to `resource_type: "image"` for high-speed image delivery.
+   - `video/*` and `audio/*` mapped to `resource_type: "video"` for HTTP 206 chunked seekable streaming.
+   - PDFs, Word, Excel, PowerPoint, ZIPs, code files mapped to `resource_type: "raw"`, preserving extensions in `public_id`.
+3. **Secure Reverse Streaming Proxy**:
+   - `/api/files/:id/stream` streams file bytes directly through the Node server to the client with `Content-Disposition: inline` and passes HTTP 206 `Range` headers.
+   - Eliminates third-party CORS issues and allows seamless sandboxed `iframe` previewing of PDFs and Office documents.
+4. **Automated Destruction Lifecycle**:
+   - Scheduled hourly cleaner (`cleanup.js`) calls `deleteFromCloudinary(publicId, resourceType)` to wipe expired assets from the Cloudinary bucket permanently.
+5. **Zero-Configuration Fallback**:
+   - If Cloudinary credentials (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`) are not provided, SecureShare gracefully defaults to `server/uploads/` disk storage with zero downtime.
+
 ---
 
 ## 7. Workflow 6: Unified Dual-Theme Engine
@@ -330,6 +384,7 @@ SecureShare/
     │   ├── rateLimiters.js         # IP & File ID rate limiting guards
     │   └── errorHandler.js         # Production error handler
     └── utils/
+        ├── cloudinary.js           # Cloudinary SDK wrapper (auto resource types, upload & destroy)
         └── cleanup.js              # Hourly expired & orphaned file garbage collection
 ```
 

@@ -1,10 +1,17 @@
 import fs from 'fs';
 import path from 'path';
+import https from 'https';
+import http from 'http';
 import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import File from '../models/File.js';
 import { generateId, generateNumericId } from '../utils/generateId.js';
+import {
+  isCloudinaryConfigured,
+  uploadToCloudinary,
+  deleteFromCloudinary
+} from '../utils/cloudinary.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -26,8 +33,71 @@ const unlinkAsync = async (fileName) => {
 };
 
 /**
+ * Helper to stream or proxy content from a remote Cloudinary URL
+ */
+const proxyCloudinaryStream = (remoteUrl, options = {}, clientRes, next) => {
+  try {
+    const parsedUrl = new URL(remoteUrl);
+    const clientModule = parsedUrl.protocol === 'https:' ? https : http;
+
+    const reqHeaders = {};
+    if (options.range) {
+      reqHeaders['Range'] = options.range;
+    }
+
+    const proxyReq = clientModule.get(remoteUrl, { headers: reqHeaders }, (proxyRes) => {
+      // Follow standard redirects (301, 302, 307)
+      if (proxyRes.statusCode >= 300 && proxyRes.statusCode < 400 && proxyRes.headers.location) {
+        return proxyCloudinaryStream(proxyRes.headers.location, options, clientRes, next);
+      }
+
+      clientRes.status(proxyRes.statusCode);
+
+      const passThroughHeaders = [
+        'content-type',
+        'content-length',
+        'content-range',
+        'accept-ranges',
+        'last-modified',
+        'etag'
+      ];
+
+      passThroughHeaders.forEach((headerName) => {
+        if (proxyRes.headers[headerName]) {
+          clientRes.setHeader(headerName, proxyRes.headers[headerName]);
+        }
+      });
+
+      // Override or set key presentation headers
+      if (options.mimeType) {
+        clientRes.setHeader('Content-Type', options.mimeType);
+      }
+      if (options.disposition) {
+        clientRes.setHeader('Content-Disposition', options.disposition);
+      }
+      clientRes.setHeader('Cache-Control', 'no-cache, private');
+      clientRes.removeHeader('X-Frame-Options');
+
+      proxyRes.pipe(clientRes);
+    });
+
+    proxyReq.on('error', (err) => {
+      console.error('[Cloudinary Proxy Error]:', err.message);
+      if (!clientRes.headersSent) {
+        clientRes.status(502).json({
+          success: false,
+          message: 'Unable to stream file from cloud storage.'
+        });
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * POST /api/files/upload
- * Handle file upload, password hashing, and record creation with 6-digit File ID
+ * Handle file upload, cloud storage / disk storage, and record creation with 6-digit File ID
  */
 export const uploadFile = async (req, res, next) => {
   try {
@@ -65,7 +135,12 @@ export const uploadFile = async (req, res, next) => {
             message: `The 6-digit File ID "${trimmedCustomId}" is already taken. Please enter a different 6-digit code.`
           });
         } else {
-          // Remove expired file record to free up ID
+          // Remove expired file record and asset to free up ID
+          if (existing.storageType === 'cloudinary' && existing.cloudinaryPublicId) {
+            await deleteFromCloudinary(existing.cloudinaryPublicId, existing.resourceType);
+          } else if (existing.storedName) {
+            await unlinkAsync(existing.storedName);
+          }
           await File.deleteOne({ fileId: trimmedCustomId });
         }
       }
@@ -76,7 +151,14 @@ export const uploadFile = async (req, res, next) => {
         const candidate = generateNumericId(6);
         const existing = await File.findOne({ fileId: candidate });
         if (!existing || (existing.expiresAt && existing.expiresAt <= new Date())) {
-          if (existing) await File.deleteOne({ fileId: candidate });
+          if (existing) {
+            if (existing.storageType === 'cloudinary' && existing.cloudinaryPublicId) {
+              await deleteFromCloudinary(existing.cloudinaryPublicId, existing.resourceType);
+            } else if (existing.storedName) {
+              await unlinkAsync(existing.storedName);
+            }
+            await File.deleteOne({ fileId: candidate });
+          }
           fileId = candidate;
           break;
         }
@@ -98,6 +180,36 @@ export const uploadFile = async (req, res, next) => {
     // Direct access - no password needed
     const passwordHash = '';
 
+    // Handle Cloudinary Upload vs Local Disk Storage
+    let storageType = 'local';
+    let cloudinaryUrl = '';
+    let cloudinaryPublicId = '';
+    let resourceType = 'auto';
+
+    if (isCloudinaryConfigured()) {
+      try {
+        const cloudUpload = await uploadToCloudinary(req.file.path, {
+          originalName: req.file.originalname,
+          mimeType: req.file.mimetype
+        });
+
+        storageType = 'cloudinary';
+        cloudinaryUrl = cloudUpload.secureUrl;
+        cloudinaryPublicId = cloudUpload.publicId;
+        resourceType = cloudUpload.resourceType;
+
+        // File successfully saved to Cloudinary; purge local temporary file
+        await unlinkAsync(req.file.filename);
+      } catch (cloudErr) {
+        console.error('[Cloudinary Upload Error]:', cloudErr.message);
+        await unlinkAsync(req.file.filename);
+        return res.status(500).json({
+          success: false,
+          message: `Cloud storage upload failed: ${cloudErr.message}`
+        });
+      }
+    }
+
     // Create DB record
     const newFile = new File({
       fileId,
@@ -105,6 +217,10 @@ export const uploadFile = async (req, res, next) => {
       storedName: req.file.filename,
       mimeType: req.file.mimetype || 'application/octet-stream',
       size: req.file.size,
+      storageType,
+      cloudinaryUrl,
+      cloudinaryPublicId,
+      resourceType,
       passwordHash,
       expiresAt
     });
@@ -112,8 +228,12 @@ export const uploadFile = async (req, res, next) => {
     try {
       await newFile.save();
     } catch (dbErr) {
-      // If DB save fails, delete file from disk immediately
-      await unlinkAsync(req.file.filename);
+      // If DB save fails, clean up stored asset
+      if (storageType === 'cloudinary' && cloudinaryPublicId) {
+        await deleteFromCloudinary(cloudinaryPublicId, resourceType);
+      } else {
+        await unlinkAsync(req.file.filename);
+      }
       throw dbErr;
     }
 
@@ -126,7 +246,9 @@ export const uploadFile = async (req, res, next) => {
         originalName: newFile.originalName,
         size: newFile.size,
         mimeType: newFile.mimeType,
-        expiresAt: newFile.expiresAt
+        expiresAt: newFile.expiresAt,
+        storageType: newFile.storageType,
+        cloudinaryUrl: newFile.cloudinaryUrl || null
       }
     });
   } catch (error) {
@@ -139,7 +261,7 @@ export const uploadFile = async (req, res, next) => {
 
 /**
  * GET /api/files/:id/info
- * Retrieve non-sensitive metadata for a locked file
+ * Retrieve non-sensitive metadata for a file
  */
 export const getFileInfo = async (req, res, next) => {
   try {
@@ -171,7 +293,9 @@ export const getFileInfo = async (req, res, next) => {
         size: file.size,
         createdAt: file.createdAt,
         expiresAt: file.expiresAt,
-        isLocked: !!(file.lockUntil && file.lockUntil > new Date())
+        isLocked: !!(file.lockUntil && file.lockUntil > new Date()),
+        storageType: file.storageType || 'local',
+        cloudinaryUrl: file.cloudinaryUrl || null
       }
     });
   } catch (error) {
@@ -181,7 +305,7 @@ export const getFileInfo = async (req, res, next) => {
 
 /**
  * POST /api/files/:id/verify
- * Verify password, handle lockout policy, return JWT token on success
+ * Direct access verification, returns JWT token on success
  */
 export const verifyPassword = async (req, res, next) => {
   try {
@@ -220,7 +344,9 @@ export const verifyPassword = async (req, res, next) => {
           mimeType: file.mimeType,
           size: file.size,
           createdAt: file.createdAt,
-          expiresAt: file.expiresAt
+          expiresAt: file.expiresAt,
+          storageType: file.storageType || 'local',
+          cloudinaryUrl: file.cloudinaryUrl || null
         }
       }
     });
@@ -245,6 +371,21 @@ export const streamFile = async (req, res, next) => {
       });
     }
 
+    // If file is stored on Cloudinary, proxy the stream
+    if (file.storageType === 'cloudinary' && file.cloudinaryUrl) {
+      return proxyCloudinaryStream(
+        file.cloudinaryUrl,
+        {
+          range: req.headers.range,
+          mimeType: file.mimeType || 'application/octet-stream',
+          disposition: `inline; filename="${encodeURIComponent(file.originalName)}"`
+        },
+        res,
+        next
+      );
+    }
+
+    // Otherwise stream from local uploads disk
     const filePath = path.join(UPLOADS_DIR, file.storedName);
 
     try {
@@ -312,6 +453,24 @@ export const downloadFile = async (req, res, next) => {
       });
     }
 
+    // Increment download count
+    file.downloadCount = (file.downloadCount || 0) + 1;
+    await file.save();
+
+    // If file is stored on Cloudinary, proxy the download
+    if (file.storageType === 'cloudinary' && file.cloudinaryUrl) {
+      return proxyCloudinaryStream(
+        file.cloudinaryUrl,
+        {
+          mimeType: file.mimeType || 'application/octet-stream',
+          disposition: `attachment; filename="${encodeURIComponent(file.originalName)}"`
+        },
+        res,
+        next
+      );
+    }
+
+    // Otherwise stream download from local uploads directory
     const filePath = path.join(UPLOADS_DIR, file.storedName);
 
     try {
@@ -322,10 +481,6 @@ export const downloadFile = async (req, res, next) => {
         message: 'Physical file not found on server.'
       });
     }
-
-    // Increment download count
-    file.downloadCount = (file.downloadCount || 0) + 1;
-    await file.save();
 
     // Send file download with sanitized original filename
     return res.download(filePath, file.originalName, (err) => {

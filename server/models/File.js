@@ -27,6 +27,23 @@ const fileSchema = new mongoose.Schema(
       type: Number,
       required: true
     },
+    storageType: {
+      type: String,
+      enum: ['local', 'cloudinary'],
+      default: 'local'
+    },
+    cloudinaryUrl: {
+      type: String,
+      default: ''
+    },
+    cloudinaryPublicId: {
+      type: String,
+      default: ''
+    },
+    resourceType: {
+      type: String,
+      default: 'auto'
+    },
     passwordHash: {
       type: String,
       default: ''
@@ -70,6 +87,10 @@ class FileDocument {
     this.storedName = data.storedName;
     this.mimeType = data.mimeType;
     this.size = data.size;
+    this.storageType = data.storageType || 'local';
+    this.cloudinaryUrl = data.cloudinaryUrl || '';
+    this.cloudinaryPublicId = data.cloudinaryPublicId || '';
+    this.resourceType = data.resourceType || 'auto';
     this.passwordHash = data.passwordHash || '';
     this.downloadCount = data.downloadCount || 0;
     this.failedAttempts = data.failedAttempts || 0;

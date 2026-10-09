@@ -10,12 +10,14 @@ import { fileURLToPath } from 'url';
 import fileRoutes from './routes/fileRoutes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { startCleanupCron } from './utils/cleanup.js';
-
-// Load environment variables
-dotenv.config();
+import { configureCloudinary, isCloudinaryConfigured } from './utils/cloudinary.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Load environment variables (supports server directory and project root)
+dotenv.config({ path: path.resolve(__dirname, '.env') });
+dotenv.config();
 
 // Fail immediately if critical security environment variables are missing
 if (!process.env.JWT_SECRET) {
@@ -80,6 +82,7 @@ app.get('/api/health', (req, res) => {
     success: true,
     message: 'SecureShare API is healthy and operational.',
     dbStatus: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    storage: isCloudinaryConfigured() ? 'cloudinary' : 'local',
     timestamp: new Date().toISOString()
   });
 });
@@ -98,6 +101,14 @@ app.use(errorHandler);
 // Connect to MongoDB and start HTTP server
 const startServer = async () => {
   try {
+    // Check and initialize Cloudinary
+    if (isCloudinaryConfigured()) {
+      configureCloudinary();
+      console.log('[Storage] Cloudinary cloud storage configured and active.');
+    } else {
+      console.log('[Storage] Cloudinary credentials not configured. Using local disk storage.');
+    }
+
     console.log(`[Database] Attempting connection to MongoDB...`);
     await mongoose.connect(MONGO_URI, {
       serverSelectionTimeoutMS: 5000

@@ -90,6 +90,7 @@ SecureShare/
     │   ├── rateLimiters.js        # IP + fileId rate limiters
     │   └── errorHandler.js        # Centralized production-safe error handler
     ├── utils/
+    │   ├── cloudinary.js          # Cloudinary SDK wrapper with smart resource typing
     │   ├── generateId.js          # Cryptographic 10-char alphanumeric nanoid
     │   └── cleanup.js             # Hourly orphaned & expired file cleaner
     └── uploads/                   # Private disk storage (never static)
@@ -108,6 +109,12 @@ SecureShare/
 | `JWT_SECRET` | *(required)* | Cryptographic key used to sign access tokens |
 | `CLIENT_URL` | `http://localhost:5173` | Allowed origin for CORS headers |
 | `MAX_FILE_SIZE_MB` | `50` | Maximum file upload size in Megabytes |
+| `CLOUDINARY_CLOUD_NAME` | *(optional)* | Cloudinary Cloud Name (activates cloud file storage) |
+| `CLOUDINARY_API_KEY` | *(optional)* | Cloudinary API Key |
+| `CLOUDINARY_API_SECRET`| *(optional)* | Cloudinary API Secret |
+| `CLOUDINARY_URL` | *(optional)* | Complete Cloudinary connection URI (`cloudinary://...`) |
+
+> 💡 **Notice**: If Cloudinary credentials are not set, SecureShare safely falls back to local disk storage (`server/uploads/`). When deployed to Render or production, setting Cloudinary credentials ensures files persist permanently across server sleep/redeploy cycles.
 
 ### Client (`client/.env`)
 | Variable | Default Value | Description |
@@ -238,44 +245,40 @@ curl -X GET "http://localhost:5000/api/files/x9K2pLm4Q1/download?token=<YOUR_JWT
 
 ---
 
-## ☁️ Switching Storage to AWS S3 or Cloudinary
+## ☁️ Cloud Storage (Cloudinary Integrated)
 
-The current implementation uses private local disk storage (`server/uploads/`). To scale horizontally across multiple instances or serverless containers, migrate to AWS S3:
+SecureShare comes with **built-in Cloudinary cloud storage integration**. This solves the common issue on free host platforms like **Render**, where ephemeral container disks wipe uploaded files on server restart or redeploy.
 
-### Steps for AWS S3 Migration:
-1. Install `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` in `server/`:
-   ```bash
-   npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner multer-s3
+### 🌟 Why Cloudinary?
+1. **Persistent Global Storage**: Uploaded files (up to 50MB) are stored safely on Cloudinary's multi-region CDN.
+2. **Auto Resource Classification**:
+   - Images (`.png`, `.jpg`, `.webp`, `.svg`) are stored as `image`.
+   - Media (`.mp4`, `.mp3`, `.wav`) are stored as `video` with chunked seekable streaming.
+   - Documents (`.pdf`, `.docx`, `.xlsx`, `.pptx`, `.zip`, `.txt`) are stored as `raw` with preserved extensions.
+3. **Transparent Proxy Streaming**:
+   - The client accesses files via `/api/files/:id/stream` and `/api/files/:id/download`.
+   - Node streams bytes directly with appropriate `Content-Disposition`, eliminating CORS hurdles and allowing inline iframe viewing for PDFs and Office files.
+4. **Automated Deletion**: Expired files are automatically wiped from Cloudinary during the hourly cleanup cron.
+5. **Zero-Friction Fallback**: If Cloudinary credentials are not configured, the app defaults to local disk storage seamlessly.
+
+### 🔑 Setting Up Cloudinary in 3 Easy Steps:
+1. Sign up for a free account at [Cloudinary.com](https://cloudinary.com/).
+2. From the Cloudinary Dashboard, copy:
+   - **Cloud Name**
+   - **API Key**
+   - **API Secret**
+3. Add them to your `server/.env` (locally) or to your **Render Environment Variables** (production):
+   ```env
+   CLOUDINARY_CLOUD_NAME=your_cloud_name
+   CLOUDINARY_API_KEY=your_api_key
+   CLOUDINARY_API_SECRET=your_api_secret
    ```
-2. In `server/middleware/upload.js`, switch from `multer.diskStorage` to `multerS3`:
-   ```javascript
-   import { S3Client } from '@aws-sdk/client-s3';
-   import multerS3 from 'multer-s3';
+   *(Or provide `CLOUDINARY_URL=cloudinary://API_KEY:API_SECRET@CLOUD_NAME`)*
 
-   const s3 = new S3Client({
-     region: process.env.AWS_REGION,
-     credentials: {
-       accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-       secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-     }
-   });
-
-   export const upload = multer({
-     storage: multerS3({
-       s3: s3,
-       bucket: process.env.AWS_S3_BUCKET,
-       acl: 'private', // Strictly private bucket
-       key: (req, file, cb) => {
-         const randomPrefix = generateId(16);
-         cb(null, `uploads/${Date.now()}-${randomPrefix}${path.extname(file.originalname)}`);
-       }
-     }),
-     limits: { fileSize: 50 * 1024 * 1024 }
-   });
-   ```
-3. In `server/controllers/fileController.js`:
-   - Replace local file streaming with `s3.send(new GetObjectCommand({ Bucket, Key, Range }))`.
-   - Or generate short-lived signed URLs using `getSignedUrl(s3, command, { expiresIn: 900 })` after verifying the password!
+Restart the server — the log will confirm:
+```
+[Storage] Cloudinary cloud storage configured and active.
+```
 
 ---
 

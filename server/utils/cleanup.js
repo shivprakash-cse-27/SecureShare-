@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import cron from 'node-cron';
 import File from '../models/File.js';
+import { deleteFromCloudinary } from './cloudinary.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -10,7 +11,7 @@ const UPLOADS_DIR = path.resolve(__dirname, '../uploads');
 
 /**
  * Scan uploads directory and delete:
- * 1. Files whose DB records have expired.
+ * 1. Files whose DB records have expired (locally and on Cloudinary).
  * 2. Orphaned physical files on disk that have no DB record.
  */
 export const runCleanup = async () => {
@@ -20,12 +21,21 @@ export const runCleanup = async () => {
     // 1. Delete files that have expired according to the database
     const expiredFiles = await File.find({ expiresAt: { $lte: now } });
     for (const file of expiredFiles) {
-      const filePath = path.join(UPLOADS_DIR, file.storedName);
-      try {
-        await fs.unlink(filePath);
-      } catch (err) {
-        if (err.code !== 'ENOENT') {
-          console.error(`[Cleanup] Error removing expired file ${file.storedName}:`, err.message);
+      if (file.storageType === 'cloudinary' && file.cloudinaryPublicId) {
+        try {
+          await deleteFromCloudinary(file.cloudinaryPublicId, file.resourceType);
+          console.log(`[Cleanup] Deleted expired Cloudinary file: ${file.cloudinaryPublicId}`);
+        } catch (err) {
+          console.error(`[Cleanup] Error removing Cloudinary file ${file.cloudinaryPublicId}:`, err.message);
+        }
+      } else if (file.storedName) {
+        const filePath = path.join(UPLOADS_DIR, file.storedName);
+        try {
+          await fs.unlink(filePath);
+        } catch (err) {
+          if (err.code !== 'ENOENT') {
+            console.error(`[Cleanup] Error removing expired file ${file.storedName}:`, err.message);
+          }
         }
       }
       await File.deleteOne({ _id: file._id });
