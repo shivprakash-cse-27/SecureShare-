@@ -185,6 +185,7 @@ export const uploadFile = async (req, res, next) => {
     let cloudinaryUrl = '';
     let cloudinaryPublicId = '';
     let resourceType = 'auto';
+    let storageNotice = null;
 
     if (isCloudinaryConfigured()) {
       try {
@@ -201,12 +202,13 @@ export const uploadFile = async (req, res, next) => {
         // File successfully saved to Cloudinary; purge local temporary file
         await unlinkAsync(req.file.filename);
       } catch (cloudErr) {
-        console.error('[Cloudinary Upload Error]:', cloudErr.message);
-        await unlinkAsync(req.file.filename);
-        return res.status(500).json({
-          success: false,
-          message: `Cloud storage upload failed: ${cloudErr.message}`
-        });
+        const detail = cloudErr.error?.message || cloudErr.message || 'Cloud upload error';
+        console.warn(`[Cloudinary Warning] Cloud storage upload failed (${detail}). Falling back to local storage.`);
+        storageType = 'local';
+        cloudinaryUrl = '';
+        cloudinaryPublicId = '';
+        resourceType = 'auto';
+        storageNotice = `Cloud storage returned: ${detail}. File saved safely to local storage.`;
       }
     }
 
@@ -248,7 +250,8 @@ export const uploadFile = async (req, res, next) => {
         mimeType: newFile.mimeType,
         expiresAt: newFile.expiresAt,
         storageType: newFile.storageType,
-        cloudinaryUrl: newFile.cloudinaryUrl || null
+        cloudinaryUrl: newFile.cloudinaryUrl || null,
+        storageNotice: storageNotice || undefined
       }
     });
   } catch (error) {

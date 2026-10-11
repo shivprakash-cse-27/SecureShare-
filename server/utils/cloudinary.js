@@ -80,22 +80,30 @@ export const uploadToCloudinary = async (filePath, options = {}) => {
     ? `${timestamp}_${sanitizedName}${parsed.ext}`
     : `${timestamp}_${sanitizedName}`;
 
-  const result = await cloudinary.uploader.upload(filePath, {
-    folder,
-    resource_type: resourceType,
-    public_id: publicId,
-    use_filename: false,
-    unique_filename: false,
-    overwrite: true
-  });
+  try {
+    const result = await cloudinary.uploader.upload(filePath, {
+      folder,
+      resource_type: resourceType,
+      public_id: publicId,
+      use_filename: false,
+      unique_filename: false,
+      overwrite: true
+    });
 
-  return {
-    secureUrl: result.secure_url || result.url,
-    publicId: result.public_id,
-    resourceType: result.resource_type || resourceType,
-    format: result.format,
-    bytes: result.bytes || 0
-  };
+    return {
+      secureUrl: result.secure_url || result.url,
+      publicId: result.public_id,
+      resourceType: result.resource_type || resourceType,
+      format: result.format,
+      bytes: result.bytes || 0
+    };
+  } catch (err) {
+    const message = err.error?.message || err.message || 'Unknown Cloudinary error';
+    const error = new Error(message);
+    error.error = err.error || err;
+    error.http_code = err.http_code;
+    throw error;
+  }
 };
 
 /**
