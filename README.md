@@ -1,4 +1,4 @@
-# SecureShare — Enterprise-Grade Password-Protected File Sharing Platform
+# RSF — Enterprise-Grade Password-Protected File Sharing Platform
 
 > **Share Files. Keep Them Safe.**  
 > A modern, production-quality file sharing web application built with the MERN stack (MongoDB, Express, React, Node.js) and Tailwind CSS.
@@ -41,7 +41,7 @@
 ## 📁 Project Structure
 
 ```
-SecureShare/
+RSF/
 ├── package.json                   # Root scripts for client & server
 ├── README.md                      # Comprehensive documentation
 ├── client/                        # React Frontend (Vite + Tailwind CSS)
@@ -114,7 +114,7 @@ SecureShare/
 | `CLOUDINARY_API_SECRET`| *(optional)* | Cloudinary API Secret |
 | `CLOUDINARY_URL` | *(optional)* | Complete Cloudinary connection URI (`cloudinary://...`) |
 
-> 💡 **Notice**: If Cloudinary credentials are not set, SecureShare safely falls back to local disk storage (`server/uploads/`). When deployed to Render or production, setting Cloudinary credentials ensures files persist permanently across server sleep/redeploy cycles.
+> 💡 **Notice**: If Cloudinary credentials are not set, RSF safely falls back to local disk storage (`server/uploads/`). When deployed to Render or production, setting Cloudinary credentials ensures files persist permanently across server sleep/redeploy cycles.
 
 ### Client (`client/.env`)
 | Variable | Default Value | Description |
@@ -247,7 +247,7 @@ curl -X GET "http://localhost:5000/api/files/x9K2pLm4Q1/download?token=<YOUR_JWT
 
 ## ☁️ Cloud Storage (Cloudinary Integrated)
 
-SecureShare comes with **built-in Cloudinary cloud storage integration**. This solves the common issue on free host platforms like **Render**, where ephemeral container disks wipe uploaded files on server restart or redeploy.
+RSF comes with **built-in Cloudinary cloud storage integration**. This solves the common issue on free host platforms like **Render**, where ephemeral container disks wipe uploaded files on server restart or redeploy.
 
 ### 🌟 Why Cloudinary?
 1. **Persistent Global Storage**: Uploaded files (up to 50MB) are stored safely on Cloudinary's multi-region CDN.

@@ -440,7 +440,7 @@ export const UploadPage = () => {
                   Supported Formats &amp; Compatibility
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                  SecureShare supports any file type with smart browser previews.
+                  RSF supports any file type with smart browser previews.
                 </p>
               </div>
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-cta)]">

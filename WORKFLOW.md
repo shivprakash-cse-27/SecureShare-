@@ -1,6 +1,6 @@
-# SecureShare (V2.0) — Complete Architecture & Workflow Specification
+# RSF (V2.0) — Complete Architecture & Workflow Specification
 
-> **SecureShare** is a modern, high-performance SaaS file-sharing platform designed for instant, frictionless file exchange using a **6-Digit File ID** or direct shareable links. Built on the MERN stack with a unified token-driven dual-theme design system (**Crimson Red** & **Bronze Cream**), it features zero-signup access, client-side document/media preview engines, and automated self-destructing link cleanup.
+> **RSF** is a modern, high-performance SaaS file-sharing platform designed for instant, frictionless file exchange using a **6-Digit File ID** or direct shareable links. Built on the MERN stack with a unified token-driven dual-theme design system (**Crimson Red** & **Bronze Cream**), it features zero-signup access, client-side document/media preview engines, and automated self-destructing link cleanup.
 
 ---
 
@@ -159,7 +159,7 @@ sequenceDiagram
 
 ## 4. Workflow 3: In-Browser Smart Preview & Streaming Engine
 
-SecureShare inspects the file's extension and MIME type via `getFileKind()` to mount an optimized viewer without forcing users to download the file first.
+RSF inspects the file's extension and MIME type via `getFileKind()` to mount an optimized viewer without forcing users to download the file first.
 
 ```mermaid
 flowchart TD
@@ -205,7 +205,7 @@ flowchart TD
 
 ## 5. Workflow 4: Automated Expiration & Self-Destruct Lifecycle
 
-Files uploaded to SecureShare are ephemeral. The automated expiration engine guarantees zero data retention past the chosen deadline.
+Files uploaded to RSF are ephemeral. The automated expiration engine guarantees zero data retention past the chosen deadline.
 
 ```mermaid
 flowchart TD
@@ -251,7 +251,7 @@ flowchart LR
 * **CORS Whitelist**: Restricts API calls to authorized origins (Vercel production and localhost development).
 
 ### Cloudinary Cloud Storage & Streaming Architecture:
-SecureShare integrates a dual-mode storage engine designed specifically for platforms like **Render** where containers have ephemeral disks (local files vanish on container sleep or deployment):
+RSF integrates a dual-mode storage engine designed specifically for platforms like **Render** where containers have ephemeral disks (local files vanish on container sleep or deployment):
 
 ```mermaid
 flowchart TD
@@ -293,13 +293,13 @@ flowchart TD
 4. **Automated Destruction Lifecycle**:
    - Scheduled hourly cleaner (`cleanup.js`) calls `deleteFromCloudinary(publicId, resourceType)` to wipe expired assets from the Cloudinary bucket permanently.
 5. **Zero-Configuration Fallback**:
-   - If Cloudinary credentials (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`) are not provided, SecureShare gracefully defaults to `server/uploads/` disk storage with zero downtime.
+   - If Cloudinary credentials (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`) are not provided, RSF gracefully defaults to `server/uploads/` disk storage with zero downtime.
 
 ---
 
 ## 7. Workflow 6: Unified Dual-Theme Engine
 
-SecureShare uses **ONE unified design system** with two visual palettes: **Crimson Red** (Default) and **Bronze Cream**.
+RSF uses **ONE unified design system** with two visual palettes: **Crimson Red** (Default) and **Bronze Cream**.
 
 ```mermaid
 stateDiagram-v2
@@ -350,7 +350,7 @@ All API routes are served under `/api/files`.
 ## 9. Component & Service Mapping
 
 ```
-SecureShare/
+RSF/
 ├── client/src/
 │   ├── App.jsx                     # Layout, responsive navbar, mobile drawer, theme toggle
 │   ├── context/ThemeContext.jsx    # Theme provider, data-theme switcher, localStorage sync
@@ -390,4 +390,4 @@ SecureShare/
 
 ---
 
-*Document generated for SecureShare V2.0. Production Quality.*
+*Document generated for RSF V2.0. Production Quality.*

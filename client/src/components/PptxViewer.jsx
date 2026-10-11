@@ -393,7 +393,7 @@ export const PptxViewer = ({
                 <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-[var(--bg-primary)] text-[var(--accent-cta)] border border-[var(--border-subtle)]">
                   Slide {currentSlide.slideNumber}
                 </span>
-                <span className="text-[11px] font-mono text-[var(--text-muted)]">SecureShare Presentation</span>
+                <span className="text-[11px] font-mono text-[var(--text-muted)]">RSF Presentation</span>
               </div>
               <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight leading-snug">
                 {currentSlide.title}

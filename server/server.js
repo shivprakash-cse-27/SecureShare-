@@ -80,7 +80,7 @@ app.use('/api/files', fileRoutes);
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'SecureShare API is healthy and operational.',
+    message: 'RSF API is healthy and operational.',
     dbStatus: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
     storage: isCloudinaryConfigured() ? 'cloudinary' : 'local',
     timestamp: new Date().toISOString()
@@ -119,15 +119,15 @@ const startServer = async () => {
     startCleanupCron();
 
     app.listen(PORT, () => {
-      console.log(`[SecureShare Server] Running on http://localhost:${PORT}`);
-      console.log(`[SecureShare Server] Allowed Client URL: ${CLIENT_URL}`);
+      console.log(`[RSF Server] Running on http://localhost:${PORT}`);
+      console.log(`[RSF Server] Allowed Client URL: ${CLIENT_URL}`);
     });
   } catch (error) {
     console.error('[Database] Failed to connect to MongoDB:', error.message);
     console.warn('[Notice] The server will still start to allow health checking and client mocking.');
     // Start server even if MongoDB is not locally running so the developer can inspect APIs or configure Atlas
     app.listen(PORT, () => {
-      console.log(`[SecureShare Server] Running on http://localhost:${PORT} (Database pending connection)`);
+      console.log(`[RSF Server] Running on http://localhost:${PORT} (Database pending connection)`);
     });
   }
 };

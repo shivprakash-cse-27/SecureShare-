@@ -44,7 +44,7 @@ export const App = () => {
           <Link
             to="/"
             className="flex items-center gap-3 group focus:outline-none rounded-xl transition-all"
-            aria-label="SecureShare Home"
+            aria-label="RSF Home"
           >
             <div
               className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm border transition-all duration-200"
@@ -58,7 +58,7 @@ export const App = () => {
             </div>
             <div className="flex items-center gap-2">
               <span className="text-lg font-bold tracking-tight text-[var(--text-primary)] group-hover:text-white transition-colors">
-                SecureShare
+                RSF
               </span>
               <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono bg-[var(--badge-bg)] text-[var(--badge-text)] border border-[var(--badge-border)] transition-colors duration-200">
                 V2.0
@@ -212,10 +212,10 @@ export const App = () => {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--text-muted)]">
           <div className="flex items-center gap-2">
             <Shield className="w-4 h-4 text-[var(--accent-cta)] shrink-0 transition-colors" />
-            <span>SecureShare &bull; Instant 6-Digit File Sharing</span>
+            <span>RSF &bull; Instant 6-Digit File Sharing</span>
           </div>
           <div className="font-mono text-[11px] text-[var(--text-muted)]">
-            &copy; 2026 SecureShare. Production Quality.
+            &copy; 2026 RSF. Production Quality.
           </div>
         </div>
       </footer>

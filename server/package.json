@@ -1,7 +1,7 @@
 {
   "name": "secureshare-server",
   "version": "1.0.0",
-  "description": "SecureShare backend API with password-protected file sharing and streaming",
+  "description": "RSF backend API with password-protected file sharing and streaming",
   "type": "module",
   "main": "server.js",
   "scripts": {

@@ -1,7 +1,7 @@
 {
   "name": "secureshare-workspace",
   "version": "1.0.0",
-  "description": "SecureShare - Modern Password-Protected File Sharing Web Application",
+  "description": "RSF - Modern Password-Protected File Sharing Web Application",
   "private": true,
   "scripts": {
     "server": "cd server && npm run dev",
