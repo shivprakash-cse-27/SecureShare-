@@ -132,7 +132,7 @@ export const uploadFile = async (req, res, next) => {
           await unlinkAsync(req.file.filename);
           return res.status(409).json({
             success: false,
-            message: `The 6-digit File ID "${trimmedCustomId}" is already taken. Please enter a different 6-digit code.`
+            message: `6-Digit ID "${trimmedCustomId}" already assigned. Please choose or generate another code.`
           });
         } else {
           // Remove expired file record and asset to free up ID
@@ -235,6 +235,12 @@ export const uploadFile = async (req, res, next) => {
         await deleteFromCloudinary(cloudinaryPublicId, resourceType);
       } else {
         await unlinkAsync(req.file.filename);
+      }
+      if (dbErr.code === 11000 || (dbErr.name === 'MongoServerError' && dbErr.code === 11000)) {
+        return res.status(409).json({
+          success: false,
+          message: `6-Digit ID "${fileId}" already assigned. Please choose or generate another code.`
+        });
       }
       throw dbErr;
     }
@@ -496,10 +502,47 @@ export const downloadFile = async (req, res, next) => {
   }
 };
 
+/**
+ * GET /api/files/:id/check
+ * Check if a 6-digit fileId is available or already assigned
+ */
+export const checkFileIdAvailability = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const trimmedId = id ? String(id).trim() : '';
+
+    if (!trimmedId || trimmedId.length !== 6) {
+      return res.status(400).json({
+        success: false,
+        available: false,
+        message: 'File ID must be exactly 6 characters.'
+      });
+    }
+
+    const existing = await File.findOne({ fileId: trimmedId });
+    if (existing && (!existing.expiresAt || existing.expiresAt > new Date())) {
+      return res.status(200).json({
+        success: true,
+        available: false,
+        message: '6-Digit ID already assigned.'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      available: true,
+      message: '6-Digit ID is available.'
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export default {
   uploadFile,
   getFileInfo,
   verifyPassword,
   streamFile,
-  downloadFile
+  downloadFile,
+  checkFileIdAvailability
 };

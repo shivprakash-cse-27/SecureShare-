@@ -53,6 +53,15 @@ export const getFileInfoApi = async (fileId) => {
 };
 
 /**
+ * Check if a 6-digit File ID is available or already assigned
+ * @param {string} fileId 
+ */
+export const checkFileIdApi = async (fileId) => {
+  const response = await api.get(`/files/${fileId}/check`);
+  return response.data;
+};
+
+/**
  * Verify / Access file directly
  * @param {string} fileId 
  */

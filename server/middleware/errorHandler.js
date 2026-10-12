@@ -20,6 +20,14 @@ export const errorHandler = (err, req, res, next) => {
     });
   }
 
+  // Handle Mongo duplicate key error (collision)
+  if (err.code === 11000) {
+    return res.status(409).json({
+      success: false,
+      message: '6-Digit ID already assigned. Please choose or generate another code.'
+    });
+  }
+
   // Handle custom status codes attached to errors
   const statusCode = err.statusCode || (res.statusCode !== 200 ? res.statusCode : 500);
   const message = err.message || 'An unexpected internal server error occurred.';

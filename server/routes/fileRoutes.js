@@ -8,7 +8,8 @@ import {
   getFileInfo,
   verifyPassword,
   streamFile,
-  downloadFile
+  downloadFile,
+  checkFileIdAvailability
 } from '../controllers/fileController.js';
 
 const router = express.Router();
@@ -51,6 +52,17 @@ router.post(
   ],
   validate,
   uploadFile
+);
+
+/**
+ * Route: GET /api/files/:id/check
+ * Check if a 6-digit fileId is available or already assigned
+ */
+router.get(
+  '/:id/check',
+  [param('id').isAlphanumeric().withMessage('Invalid file identifier format.')],
+  validate,
+  checkFileIdAvailability
 );
 
 /**

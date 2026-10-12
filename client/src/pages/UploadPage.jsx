@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Clock,
   ArrowRight,
@@ -19,14 +19,15 @@ import {
   Code2,
   UploadCloud,
   ChevronDown,
-  Shield
+  Shield,
+  AlertCircle
 } from 'lucide-react';
 
 import Dropzone from '../components/Dropzone';
 import ProgressBar from '../components/ProgressBar';
 import CopyLinkBox from '../components/CopyLinkBox';
 import Toast from '../components/Toast';
-import { uploadFileApi } from '../api';
+import { uploadFileApi, checkFileIdApi } from '../api';
 
 export const UploadPage = () => {
   const generateRandom6Digit = () => {
@@ -44,11 +45,59 @@ export const UploadPage = () => {
   const [uploadedFile, setUploadedFile] = useState(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
+  // 6-Digit ID Uniqueness Verification State
+  const [isIdAssigned, setIsIdAssigned] = useState(false);
+  const [idCheckStatus, setIdCheckStatus] = useState(null); // 'available' | 'assigned' | 'checking' | null
+
   // Notifications
   const [toast, setToast] = useState(null);
 
   const showToast = (message, type = 'info') => {
     setToast({ message, type });
+  };
+
+  // Real-time debounced check when user enters 6 digits
+  useEffect(() => {
+    const trimmed = customFileId ? customFileId.trim() : '';
+    if (trimmed.length !== 6 || !/^[a-zA-Z0-9]{6}$/.test(trimmed)) {
+      setIsIdAssigned(false);
+      setIdCheckStatus(null);
+      return;
+    }
+
+    let isMounted = true;
+    setIdCheckStatus('checking');
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await checkFileIdApi(trimmed);
+        if (!isMounted) return;
+        if (res.available === false) {
+          setIsIdAssigned(true);
+          setIdCheckStatus('assigned');
+        } else {
+          setIsIdAssigned(false);
+          setIdCheckStatus('available');
+        }
+      } catch {
+        if (isMounted) {
+          setIsIdAssigned(false);
+          setIdCheckStatus(null);
+        }
+      }
+    }, 350);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
+  }, [customFileId]);
+
+  const handleGenerateNewCode = () => {
+    const newCode = generateRandom6Digit();
+    setCustomFileId(newCode);
+    setIsIdAssigned(false);
+    setIdCheckStatus(null);
   };
 
   const handleFileSelect = (selectedFile) => {
@@ -96,12 +145,19 @@ export const UploadPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!isFormValid) return;
 
     if (customFileId && !/^[a-zA-Z0-9]{6}$/.test(customFileId.trim())) {
       showToast('File ID must be exactly 6 digits or alphanumeric characters.', 'error');
       return;
     }
+
+    // Guard against collision before sending upload payload
+    if (isIdAssigned) {
+      showToast('6-Digit ID already assigned! Please choose or generate another code.', 'error');
+      return;
+    }
+
+    if (!isFormValid) return;
 
     setIsUploading(true);
     setUploadProgress(0);
@@ -123,11 +179,25 @@ export const UploadPage = () => {
         showToast(response.message || 'Upload failed.', 'error');
       }
     } catch (error) {
-      const errorMessage =
-        error.response?.data?.message ||
-        error.message ||
-        'Network error during upload. Please try again.';
-      showToast(errorMessage, 'error');
+      const status = error.response?.status;
+      const apiMessage = error.response?.data?.message;
+
+      // Handle collision (409 Conflict)
+      if (
+        status === 409 ||
+        apiMessage?.toLowerCase().includes('already assigned') ||
+        apiMessage?.toLowerCase().includes('already taken')
+      ) {
+        setIsIdAssigned(true);
+        setIdCheckStatus('assigned');
+        showToast(apiMessage || '6-Digit ID already assigned. Please choose or generate another code.', 'error');
+      } else {
+        const errorMessage =
+          apiMessage ||
+          error.message ||
+          'Network error during upload. Please try again.';
+        showToast(errorMessage, 'error');
+      }
     } finally {
       setIsUploading(false);
     }
@@ -136,6 +206,8 @@ export const UploadPage = () => {
   const handleReset = () => {
     setFile(null);
     setCustomFileId(generateRandom6Digit());
+    setIsIdAssigned(false);
+    setIdCheckStatus(null);
     setExpiryHours('168');
     setUploadedFile(null);
     setUploadProgress(0);
@@ -249,10 +321,15 @@ export const UploadPage = () => {
                     onChange={(e) => {
                       const val = e.target.value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6);
                       setCustomFileId(val);
+                      if (isIdAssigned) setIsIdAssigned(false);
                     }}
                     disabled={isUploading}
                     placeholder="539431"
-                    className="w-full pl-10 pr-14 py-3 text-base font-mono tracking-widest font-bold bg-[var(--bg-primary)] border border-[var(--border-subtle)] focus:border-[var(--border-focus)] rounded-xl outline-none text-[var(--text-primary)] uppercase placeholder-[var(--text-muted)] disabled:opacity-50 transition-colors duration-200"
+                    className={`w-full pl-10 pr-14 py-3 text-base font-mono tracking-widest font-bold bg-[var(--bg-primary)] border rounded-xl outline-none text-[var(--text-primary)] uppercase placeholder-[var(--text-muted)] disabled:opacity-50 transition-colors duration-200 ${
+                      isIdAssigned
+                        ? 'border-red-500 focus:border-red-500 bg-red-500/5 text-red-200'
+                        : 'border-[var(--border-subtle)] focus:border-[var(--border-focus)]'
+                    }`}
                   />
                   <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs font-mono text-[var(--text-muted)]">
                     {customFileId.length}/6
@@ -261,7 +338,7 @@ export const UploadPage = () => {
 
                 <button
                   type="button"
-                  onClick={() => setCustomFileId(generateRandom6Digit())}
+                  onClick={handleGenerateNewCode}
                   disabled={isUploading}
                   className="px-4 py-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors duration-200 shrink-0 disabled:opacity-50 cursor-pointer shadow-sm"
                   title="Generate a new random 6-digit code"
@@ -270,6 +347,31 @@ export const UploadPage = () => {
                   <span>Generate New Code</span>
                 </button>
               </div>
+
+              {/* Collision Notification Banner */}
+              {isIdAssigned && (
+                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="flex items-center gap-2 font-medium">
+                    <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
+                    <span>6-Digit ID already assigned</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleGenerateNewCode}
+                    className="text-[11px] underline hover:text-white font-semibold cursor-pointer transition-colors"
+                  >
+                    Generate New Code
+                  </button>
+                </div>
+              )}
+
+              {/* Unique Available Indicator */}
+              {!isIdAssigned && idCheckStatus === 'available' && customFileId.length === 6 && (
+                <div className="flex items-center gap-1.5 text-[11px] text-[var(--success-color)] font-medium px-1 animate-in fade-in duration-150">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>6-Digit ID is unique &amp; available</span>
+                </div>
+              )}
 
               {/* Row 2: Share URL Box + Copy Button */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
