@@ -119,9 +119,44 @@ export const PptxViewer = ({
   const [step, setStep] = useState('Starting');
   const [ownFull, setOwnFull] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [hudVisible, setHudVisible] = useState(true);
+  const hudTimerRef = useRef(null);
 
   const isParentControlled = typeof onToggleFullscreen === 'function';
   const full = isFullscreen || ownFull;
+
+  const revealHud = useCallback(() => {
+    setHudVisible(true);
+    if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
+    hudTimerRef.current = setTimeout(() => {
+      setHudVisible(false);
+    }, 2200);
+  }, []);
+
+  useEffect(() => {
+    if (!full) {
+      setHudVisible(true);
+      if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
+      return;
+    }
+    revealHud();
+    return () => {
+      if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
+    };
+  }, [full, revealHud]);
+
+  // Ensure global nav & footer hide even if PptxViewer enters standalone fullscreen
+  useEffect(() => {
+    if (!ownFull) return;
+    document.documentElement.setAttribute('data-fullscreen', 'true');
+    document.body.style.overflow = 'hidden';
+    return () => {
+      if (!isFullscreen) {
+        document.documentElement.removeAttribute('data-fullscreen');
+        document.body.style.overflow = '';
+      }
+    };
+  }, [ownFull, isFullscreen]);
 
   const revokeBlobUrls = useCallback(() => {
     blobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
@@ -309,7 +344,7 @@ export const PptxViewer = ({
     const targetH = engine === 'visual' ? designSize.height : height;
     if (!targetW || !targetH) return;
 
-    const pad = full ? 16 : 24;
+    const pad = full ? 0 : 24;
     const updateScale = (w, h) => {
       const availW = Math.max(0, w - pad);
       const availH = Math.max(0, h - pad);
@@ -557,11 +592,15 @@ export const PptxViewer = ({
       {/* Presentation Viewport Stage */}
       <div
         ref={stageRef}
-        className={`pptx-stage relative flex justify-center overflow-hidden select-none group ${
-          full ? 'bg-[#050505]' : 'bg-[#080404]'
-        } ${engine === 'visual' && viewMode !== 'slide' ? 'items-stretch' : 'items-center'}`}
-        onTouchStart={engine === 'canvas' || viewMode === 'slide' ? handleTouchStart : undefined}
+        onMouseMove={full ? revealHud : undefined}
+        onTouchStart={(e) => {
+          if (full) revealHud();
+          if (engine === 'canvas' || viewMode === 'slide') handleTouchStart(e);
+        }}
         onTouchEnd={engine === 'canvas' || viewMode === 'slide' ? handleTouchEnd : undefined}
+        className={`pptx-stage relative flex justify-center overflow-hidden select-none group ${
+          full ? 'bg-black' : 'bg-[#080404]'
+        } ${engine === 'visual' && viewMode !== 'slide' ? 'items-stretch' : 'items-center'}`}
         style={
           full
             ? { flex: 1, minHeight: 0 }
@@ -575,7 +614,11 @@ export const PptxViewer = ({
       >
         {/* Engine 1: pptx-preview canvas */}
         <div
-          className="rounded-xl overflow-hidden shadow-[0_18px_55px_rgba(0,0,0,0.75)] ring-1 ring-white/10"
+          className={
+            full
+              ? 'overflow-hidden'
+              : 'rounded-xl overflow-hidden shadow-[0_18px_55px_rgba(0,0,0,0.75)] ring-1 ring-white/10'
+          }
           style={{
             display: engine === 'canvas' ? 'block' : 'none',
             width: BASE_W * scale,
@@ -597,7 +640,13 @@ export const PptxViewer = ({
 
         {/* Engine 2: Built-in Full Visual Slide Renderer */}
         {engine === 'visual' && count > 0 && viewMode === 'slide' && activeSlide && (
-          <div className="rounded-xl overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.8)] ring-1 ring-white/10 transition-all duration-150">
+          <div
+            className={
+              full
+                ? 'overflow-hidden transition-all duration-150'
+                : 'rounded-xl overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.8)] ring-1 ring-white/10 transition-all duration-150'
+            }
+          >
             <PptxSlideCanvas
               slide={activeSlide}
               designWidth={designSize.width}
@@ -800,8 +849,8 @@ export const PptxViewer = ({
         </div>
       )}
 
-      {/* Slide Progress Line */}
-      {count > 0 && (
+      {/* Slide Progress Line (Normal mode only) */}
+      {!full && count > 0 && (
         <div className="w-full h-[2px] bg-[var(--border-subtle)] shrink-0">
           <div
             className="h-full transition-all duration-200"
@@ -813,152 +862,157 @@ export const PptxViewer = ({
         </div>
       )}
 
-      {/* Bottom Presenter Control Bar */}
-      <div
-        className={`px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 border-t border-[var(--border-subtle)] ${
-          full ? 'bg-[#0c0808]/95 backdrop-blur-md' : 'bg-[var(--bg-primary)]'
-        }`}
-      >
-        <div className="flex items-center gap-2">
+      {/* Fullscreen Auto-Hiding Floating Pill HUD (no top nav or bottom footer bar) */}
+      {full && (
+        <div
+          onMouseEnter={() => {
+            if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
+            setHudVisible(true);
+          }}
+          onMouseLeave={revealHud}
+          className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-[10000] flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/75 border border-white/15 backdrop-blur-md text-xs text-white shadow-2xl transition-opacity duration-300 ${
+            hudVisible || viewMode !== 'slide' ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
+        >
           <button
             type="button"
             onClick={() => go(-1)}
             disabled={!count || index === 0}
-            className="p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[var(--surface-dark)]"
+            className="p-1.5 rounded-full hover:bg-white/15 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-colors"
             aria-label="Previous slide"
-            title="Previous slide (Left Arrow)"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
 
-          <div className="flex items-center gap-1.5 font-mono text-xs text-[var(--text-primary)] px-1.5">
-            <span>Slide</span>
-            {count > 1 ? (
-              <select
-                value={index}
-                onChange={(e) => {
-                  setIndex(Number(e.target.value));
-                  if (engine === 'visual') setViewMode('slide');
-                }}
-                aria-label="Jump to slide"
-                className="bg-[var(--surface-dark)] border border-[var(--border-subtle)] focus:border-[var(--border-focus)] rounded-md px-1.5 py-0.5 text-xs font-mono font-bold text-[var(--text-primary)] outline-none cursor-pointer"
-              >
-                {Array.from({ length: count }, (_, idx) => (
-                  <option key={idx} value={idx}>
-                    {idx + 1}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span className="font-bold">{count ? 1 : 0}</span>
-            )}
-            <span className="text-[var(--text-muted)]">/ {count}</span>
-          </div>
+          <span className="font-mono text-xs px-1 select-none">
+            {count ? index + 1 : 0} / {count}
+          </span>
 
           <button
             type="button"
             onClick={() => go(1)}
             disabled={!count || index >= count - 1}
-            className="p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[var(--surface-dark)]"
+            className="p-1.5 rounded-full hover:bg-white/15 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-colors"
             aria-label="Next slide"
-            title="Next slide (Right Arrow)"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
-        </div>
 
-        <div className="flex items-center gap-2">
-          {full && engine === 'visual' && count > 0 && (
-            <div className="flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-dark)] p-0.5">
+          {engine === 'visual' && count > 0 && (
+            <>
+              <span className="w-px h-4 bg-white/15 mx-0.5" />
               <button
                 type="button"
-                onClick={() => setViewMode('slide')}
-                className={`px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                  viewMode === 'slide'
-                    ? 'bg-[var(--surface-secondary)] text-[var(--accent-cta)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                onClick={() => setViewMode((m) => (m === 'grid' ? 'slide' : 'grid'))}
+                className={`p-1.5 rounded-full hover:bg-white/15 cursor-pointer transition-colors ${
+                  viewMode === 'grid' ? 'text-[var(--accent-cta)]' : 'text-white/85'
                 }`}
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Slide</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('grid')}
-                className={`px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                  viewMode === 'grid'
-                    ? 'bg-[var(--surface-secondary)] text-[var(--accent-cta)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
+                title="Toggle thumbnail grid"
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Grid</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('outline')}
-                className={`px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                  viewMode === 'outline'
-                    ? 'bg-[var(--surface-secondary)] text-[var(--accent-cta)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <List className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Outline</span>
-              </button>
-            </div>
+              {activeSlide?.notes && viewMode === 'slide' && (
+                <button
+                  type="button"
+                  onClick={() => setShowNotes((v) => !v)}
+                  className={`p-1.5 rounded-full hover:bg-white/15 cursor-pointer transition-colors ${
+                    showNotes ? 'text-[var(--accent-cta)]' : 'text-white/85'
+                  }`}
+                  title="Toggle speaker notes"
+                >
+                  <StickyNote className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </>
           )}
 
-          {full && engine === 'visual' && activeSlide?.notes && viewMode === 'slide' && (
+          <span className="w-px h-4 bg-white/15 mx-0.5" />
+          <button
+            type="button"
+            onClick={toggleFull}
+            className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
+            title="Exit Full Screen (Esc)"
+          >
+            <Minimize2 className="w-3.5 h-3.5" />
+            <span>Exit</span>
+          </button>
+        </div>
+      )}
+
+      {/* Bottom Presenter Control Bar (Normal mode only — completely removed in Full Screen) */}
+      {!full && (
+        <div className="px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-primary)]">
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setShowNotes((v) => !v)}
-              className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                showNotes
-                  ? 'border-[var(--border-focus)] bg-[var(--surface-secondary)] text-[var(--accent-cta)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--surface-dark)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
+              onClick={() => go(-1)}
+              disabled={!count || index === 0}
+              className="p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[var(--surface-dark)]"
+              aria-label="Previous slide"
+              title="Previous slide (Left Arrow)"
             >
-              <StickyNote className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Notes</span>
+              <ChevronLeft className="w-4 h-4" />
             </button>
-          )}
 
-          {!full && (
+            <div className="flex items-center gap-1.5 font-mono text-xs text-[var(--text-primary)] px-1.5">
+              <span>Slide</span>
+              {count > 1 ? (
+                <select
+                  value={index}
+                  onChange={(e) => {
+                    setIndex(Number(e.target.value));
+                    if (engine === 'visual') setViewMode('slide');
+                  }}
+                  aria-label="Jump to slide"
+                  className="bg-[var(--surface-dark)] border border-[var(--border-subtle)] focus:border-[var(--border-focus)] rounded-md px-1.5 py-0.5 text-xs font-mono font-bold text-[var(--text-primary)] outline-none cursor-pointer"
+                >
+                  {Array.from({ length: count }, (_, idx) => (
+                    <option key={idx} value={idx}>
+                      {idx + 1}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="font-bold">{count ? 1 : 0}</span>
+              )}
+              <span className="text-[var(--text-muted)]">/ {count}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => go(1)}
+              disabled={!count || index >= count - 1}
+              className="p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[var(--surface-dark)]"
+              aria-label="Next slide"
+              title="Next slide (Right Arrow)"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
             <span className="hidden lg:inline text-[11px] font-mono text-[var(--text-muted)] mr-1">
               &larr; / &rarr; to navigate
             </span>
-          )}
 
-          {downloadUrl && (
-            <a
-              href={downloadUrl}
-              download={filename}
-              className="px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all active:scale-[0.99]"
-              style={{
-                background: 'var(--cta-btn-bg)',
-                color: 'var(--cta-btn-text)'
-              }}
-              title={`Download ${filename}`}
-            >
-              <Download className="w-3.5 h-3.5 text-current" />
-              <span className="hidden sm:inline">Download</span>
-            </a>
-          )}
-
-          {full && (
-            <button
-              type="button"
-              onClick={toggleFull}
-              className="px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-              title="Exit Full Screen (Esc)"
-            >
-              <Minimize2 className="w-3.5 h-3.5 text-[var(--accent-cta)]" />
-              <span className="hidden sm:inline">Exit Full Screen</span>
-            </button>
-          )}
+            {downloadUrl && (
+              <a
+                href={downloadUrl}
+                download={filename}
+                className="px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all active:scale-[0.99]"
+                style={{
+                  background: 'var(--cta-btn-bg)',
+                  color: 'var(--cta-btn-text)'
+                }}
+                title={`Download ${filename}`}
+              >
+                <Download className="w-3.5 h-3.5 text-current" />
+                <span className="hidden sm:inline">Download</span>
+              </a>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

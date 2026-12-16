@@ -247,3 +247,13 @@
   animation: float-reverse 4.8s ease-in-out 0.6s infinite;
 }
 
+/* Full-capture fullscreen mode: hide global navbar & footer and lift main stacking context */
+html[data-fullscreen="true"] header,
+html[data-fullscreen="true"] footer {
+  display: none !important;
+}
+
+html[data-fullscreen="true"] main {
+  z-index: 60 !important;
+}
+

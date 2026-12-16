@@ -65,6 +65,20 @@ export const AccessPage = () => {
   }, []);
 
   useEffect(() => {
+    if (isFullscreen) {
+      document.documentElement.setAttribute('data-fullscreen', 'true');
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.documentElement.removeAttribute('data-fullscreen');
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.documentElement.removeAttribute('data-fullscreen');
+      document.body.style.overflow = '';
+    };
+  }, [isFullscreen]);
+
+  useEffect(() => {
     let isMounted = true;
 
     const fetchInfo = async () => {
@@ -273,8 +287,8 @@ export const AccessPage = () => {
         className={
           isFullscreen
             ? kind === 'pptx'
-              ? 'fixed inset-0 z-50 bg-[#050505] flex flex-col h-screen w-screen overflow-hidden'
-              : 'fixed inset-0 z-50 bg-[var(--bg-primary)] p-3 sm:p-5 flex flex-col h-screen w-screen overflow-hidden'
+              ? 'fixed inset-0 z-[9999] bg-black flex flex-col h-[100dvh] w-screen overflow-hidden'
+              : 'fixed inset-0 z-[9999] bg-[var(--bg-primary)] p-3 sm:p-5 flex flex-col h-[100dvh] w-screen overflow-hidden'
             : 'w-full'
         }
       >
