@@ -1,17 +1,94 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import JSZip from 'jszip';
+import { init } from 'pptx-preview';
 import {
-  Presentation,
   ChevronLeft,
   ChevronRight,
   Maximize2,
   Minimize2,
-  Grid,
-  FileText,
   Download,
-  AlertCircle
+  Presentation,
+  AlertCircle,
+  RefreshCw,
+  LayoutGrid,
+  List,
+  FileText,
+  StickyNote
 } from 'lucide-react';
+import carlito400 from '@fontsource/carlito/files/carlito-latin-400-normal.woff2';
+import carlito700 from '@fontsource/carlito/files/carlito-latin-700-normal.woff2';
 import Spinner from './Spinner';
+import PptxSlideCanvas from './PptxSlideCanvas';
+import { parsePptxDeck, getZipFile } from '../utils/pptxParser';
+
+const BASE_W = 960;
+const DEFAULT_H = 540;
+
+// Use real Calibri if installed, else Carlito (metric-compatible); also guard slide images against Tailwind img reset
+const fontCss = `
+@font-face{font-family:'Calibri';font-weight:400;font-display:swap;src:local('Calibri'),url(${carlito400}) format('woff2')}
+@font-face{font-family:'Calibri';font-weight:700;font-display:swap;src:local('Calibri Bold'),url(${carlito700}) format('woff2')}
+.pptx-stage{font-family:Calibri,Carlito,sans-serif}
+.pptx-stage .pptx-preview-wrapper{margin:0!important;overflow:hidden!important;background:transparent!important}
+.pptx-stage .pptx-preview-slide-wrapper{margin:0!important}
+.pptx-stage .pptx-preview-slide-wrapper img{max-width:none!important;height:revert!important}
+`;
+
+async function readSlideDimensions(zip) {
+  const presFile = getZipFile(zip, 'ppt/presentation.xml');
+  if (!presFile) return null;
+
+  const xml = await presFile.async('string');
+  const sizeMatch = xml.match(/<(?:\w+:)?sldSz\b[^>]*>/i);
+  if (!sizeMatch) return { w: BASE_W, h: DEFAULT_H };
+
+  const cxMatch = sizeMatch[0].match(/\bcx=["'](\d+)["']/i);
+  const cyMatch = sizeMatch[0].match(/\bcy=["'](\d+)["']/i);
+  const cx = cxMatch ? Number(cxMatch[1]) : 0;
+  const cy = cyMatch ? Number(cyMatch[1]) : 0;
+
+  if (!cx || !cy || !Number.isFinite(cx) || !Number.isFinite(cy)) {
+    return { w: BASE_W, h: DEFAULT_H };
+  }
+
+  return {
+    w: Math.max(300, Math.round(cx / 12700)),
+    h: Math.max(200, Math.round((BASE_W * cy) / cx))
+  };
+}
+
+const SlideThumbnail = ({ slide, designWidth, designHeight }) => {
+  const boxRef = useRef(null);
+  const [thumbScale, setThumbScale] = useState(0.25);
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.clientWidth;
+      if (w > 0) setThumbScale(w / designWidth);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [designWidth]);
+
+  return (
+    <div
+      ref={boxRef}
+      className="w-full overflow-hidden rounded-lg border border-black/15 bg-white shadow-sm"
+      style={{ aspectRatio: `${designWidth} / ${designHeight}` }}
+    >
+      <PptxSlideCanvas
+        slide={slide}
+        designWidth={designWidth}
+        designHeight={designHeight}
+        scale={thumbScale}
+      />
+    </div>
+  );
+};
 
 export const PptxViewer = ({
   src,
@@ -20,545 +97,868 @@ export const PptxViewer = ({
   isFullscreen = false,
   onToggleFullscreen
 }) => {
-  const [slides, setSlides] = useState([]);
-  const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
+  const rootRef = useRef(null);
+  const stageRef = useRef(null);
+  const hostRef = useRef(null);
+  const previewerRef = useRef(null);
+  const zipRef = useRef(null);
+  const blobUrlsRef = useRef([]);
+  const touchX = useRef(null);
+
+  const [height, setHeight] = useState(DEFAULT_H);
+  const [designSize, setDesignSize] = useState({ width: BASE_W, height: DEFAULT_H });
+  const [count, setCount] = useState(0);
+  const [index, setIndex] = useState(0);
+  const [scale, setScale] = useState(0);
+  const [engine, setEngine] = useState('canvas'); // 'canvas' (pptx-preview) | 'visual' (built-in visual engine)
+  const [deckSlides, setDeckSlides] = useState([]);
   const [viewMode, setViewMode] = useState('slide'); // 'slide' | 'grid' | 'outline'
-  const [loading, setLoading] = useState(true);
+  const [showNotes, setShowNotes] = useState(false);
   const [error, setError] = useState(null);
+  const [slideError, setSlideError] = useState(null);
+  const [step, setStep] = useState('Starting');
+  const [ownFull, setOwnFull] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
+  const isParentControlled = typeof onToggleFullscreen === 'function';
+  const full = isFullscreen || ownFull;
+
+  const revokeBlobUrls = useCallback(() => {
+    blobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    blobUrlsRef.current = [];
+  }, []);
+
+  const activateVisualEngine = useCallback(async (zip) => {
+    const parsed = await parsePptxDeck(zip, blobUrlsRef.current);
+    if (!parsed.slides.length) {
+      throw new Error('No slides could be found in this presentation.');
+    }
+    setDeckSlides(parsed.slides);
+    setDesignSize({ width: parsed.designWidth, height: parsed.designHeight });
+    setHeight(Math.round((BASE_W * parsed.designHeight) / parsed.designWidth));
+    setEngine('visual');
+    setViewMode('slide');
+    setCount(parsed.slides.length);
+  }, []);
+
+  // Load presentation: try pptx-preview canvas first, else built-in positioned visual engine
   useEffect(() => {
-    let isMounted = true;
+    let cancelled = false;
+    const controller = new AbortController();
 
-    const parsePptx = async () => {
+    if (previewerRef.current) {
       try {
-        setLoading(true);
-        setError(null);
-
-        const response = await fetch(src);
-        if (!response.ok) {
-          throw new Error(`Failed to fetch presentation file (${response.status})`);
-        }
-
-        const arrayBuffer = await response.arrayBuffer();
-        const zip = await JSZip.loadAsync(arrayBuffer);
-
-        // Find all slide XML files
-        const slideFileNames = Object.keys(zip.files).filter((path) =>
-          /^ppt\/slides\/slide\d+\.xml$/i.test(path)
-        );
-
-        if (slideFileNames.length === 0) {
-          throw new Error('No slides found in presentation package.');
-        }
-
-        // Sort slide files numerically
-        slideFileNames.sort((a, b) => {
-          const numA = parseInt(a.match(/slide(\d+)\.xml/i)[1], 10);
-          const numB = parseInt(b.match(/slide(\d+)\.xml/i)[1], 10);
-          return numA - numB;
-        });
-
-        const parsedSlides = [];
-
-        for (let i = 0; i < slideFileNames.length; i++) {
-          const slidePath = slideFileNames[i];
-          const slideNum = i + 1;
-          const slideXmlStr = await zip.files[slidePath].async('string');
-
-          const domParser = new DOMParser();
-          const xmlDoc = domParser.parseFromString(slideXmlStr, 'application/xml');
-
-          let title = '';
-          const paragraphs = [];
-          const rawLines = [];
-
-          const shapeNodes = xmlDoc.getElementsByTagName('p:sp');
-          for (let s = 0; s < shapeNodes.length; s++) {
-            const shape = shapeNodes[s];
-            const phNode = shape.getElementsByTagName('p:ph')[0];
-            const phType = phNode ? phNode.getAttribute('type') : null;
-            const isTitleShape = phType === 'title' || phType === 'ctrTitle';
-
-            const pNodes = shape.getElementsByTagName('a:p');
-            for (let p = 0; p < pNodes.length; p++) {
-              const pNode = pNodes[p];
-              const textNodes = pNode.getElementsByTagName('a:t');
-              let paragraphText = '';
-              for (let t = 0; t < textNodes.length; t++) {
-                paragraphText += textNodes[t].textContent;
-              }
-
-              const trimmed = paragraphText.trim();
-              if (trimmed) {
-                if (isTitleShape && !title) {
-                  title = trimmed;
-                } else if (!title && paragraphs.length === 0 && trimmed.length < 90) {
-                  title = trimmed;
-                } else {
-                  paragraphs.push(trimmed);
-                }
-                rawLines.push(trimmed);
-              }
-            }
-          }
-
-          if (!title && rawLines.length > 0) {
-            title = rawLines[0];
-            paragraphs.shift();
-          }
-
-          // Extract slide images
-          const slideImages = [];
-          const relsPath = `ppt/slides/_rels/slide${slideNum}.xml.rels`;
-          if (zip.files[relsPath]) {
-            try {
-              const relsXml = await zip.files[relsPath].async('string');
-              const relsDoc = domParser.parseFromString(relsXml, 'application/xml');
-              const relNodes = relsDoc.getElementsByTagName('Relationship');
-
-              for (let r = 0; r < relNodes.length; r++) {
-                const target = relNodes[r].getAttribute('Target') || '';
-                if (target.includes('../media/')) {
-                  const mediaName = target.replace('../media/', '');
-                  const fullMediaPath = `ppt/media/${mediaName}`;
-                  if (zip.files[fullMediaPath]) {
-                    const ext = mediaName.split('.').pop().toLowerCase();
-                    const mime = ext === 'png' ? 'image/png' : ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : 'image/png';
-                    const base64Data = await zip.files[fullMediaPath].async('base64');
-                    slideImages.push(`data:${mime};base64,${base64Data}`);
-                  }
-                }
-              }
-            } catch (err) {
-              console.warn(`[PptxViewer] Could not parse slide ${slideNum} rels:`, err.message);
-            }
-          }
-
-          // Extract tables
-          const tables = [];
-          const tableNodes = xmlDoc.getElementsByTagName('a:tbl');
-          for (let tb = 0; tb < tableNodes.length; tb++) {
-            const tableNode = tableNodes[tb];
-            const rowNodes = tableNode.getElementsByTagName('a:tr');
-            const tableRows = [];
-            for (let r = 0; r < rowNodes.length; r++) {
-              const cellNodes = rowNodes[r].getElementsByTagName('a:tc');
-              const rowCells = [];
-              for (let c = 0; c < cellNodes.length; c++) {
-                const textNodes = cellNodes[c].getElementsByTagName('a:t');
-                let cellText = '';
-                for (let ct = 0; ct < textNodes.length; ct++) {
-                  cellText += textNodes[ct].textContent;
-                }
-                rowCells.push(cellText.trim());
-              }
-              if (rowCells.some((c) => c !== '')) {
-                tableRows.push(rowCells);
-              }
-            }
-            if (tableRows.length > 0) {
-              tables.push(tableRows);
-            }
-          }
-
-          parsedSlides.push({
-            slideNumber: slideNum,
-            title: title || `Slide ${slideNum}`,
-            paragraphs,
-            rawLines,
-            images: slideImages,
-            tables
-          });
-        }
-
-        if (isMounted) {
-          setSlides(parsedSlides);
-        }
-      } catch (err) {
-        if (isMounted) {
-          setError(err.message || 'Unable to parse PowerPoint presentation.');
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+        previewerRef.current.destroy?.();
+      } catch {
+        // ignore cleanup errors
       }
-    };
+      previewerRef.current = null;
+    }
 
-    parsePptx();
+    if (hostRef.current) {
+      hostRef.current.innerHTML = '';
+    }
+
+    revokeBlobUrls();
+    zipRef.current = null;
+
+    setCount(0);
+    setIndex(0);
+    setHeight(DEFAULT_H);
+    setDesignSize({ width: BASE_W, height: DEFAULT_H });
+    setEngine('canvas');
+    setDeckSlides([]);
+    setViewMode('slide');
+    setShowNotes(false);
+    setError(null);
+    setSlideError(null);
+
+    (async () => {
+      try {
+        setStep('Downloading presentation');
+        const res = await fetch(src, { signal: controller.signal });
+        if (!res.ok) {
+          throw new Error(`Failed to fetch file (HTTP ${res.status})`);
+        }
+
+        const buffer = await res.arrayBuffer();
+        if (cancelled) return;
+
+        // Detect legacy binary .ppt (OLE2 compound file) before calling JSZip
+        const header = new Uint8Array(buffer.slice(0, 4));
+        const isOle2 =
+          header[0] === 0xd0 &&
+          header[1] === 0xcf &&
+          header[2] === 0x11 &&
+          header[3] === 0xe0;
+        const ext = (filename.split('.').pop() || '').toLowerCase();
+
+        if (isOle2 || ext === 'ppt') {
+          throw new Error(
+            'Legacy .ppt (PowerPoint 97-2003) files cannot be previewed in the browser. Please download the file to view it.'
+          );
+        }
+
+        setStep('Reading slides');
+        let zip;
+        try {
+          zip = await JSZip.loadAsync(buffer);
+        } catch {
+          throw new Error(
+            'This presentation file is not a valid .pptx archive or cannot be previewed in the browser.'
+          );
+        }
+        zipRef.current = zip;
+
+        const dims = await readSlideDimensions(zip);
+        if (dims === null) {
+          throw new Error(
+            ext === 'odp'
+              ? 'OpenDocument (.odp) presentations cannot be previewed in the browser. Please download the file to view it.'
+              : 'Presentation structure (ppt/presentation.xml) was not found in this file.'
+          );
+        }
+
+        if (cancelled || !hostRef.current) return;
+
+        // Attempt pptx-preview canvas rendering
+        let canvasLoaded = false;
+        let previewer = null;
+        try {
+          hostRef.current.innerHTML = '';
+          previewer = init(hostRef.current, { width: BASE_W, height: dims.h, mode: 'slide' });
+          await previewer.load(buffer);
+          document.fonts?.load('16px Calibri').catch(() => {});
+
+          if (!cancelled && previewer.slideCount > 0) {
+            previewer.renderSingleSlide(0);
+            canvasLoaded = true;
+          }
+        } catch (canvasErr) {
+          console.warn('[PptxViewer] pptx-preview unavailable for deck, using built-in visual engine:', canvasErr);
+        }
+
+        if (cancelled) {
+          try {
+            previewer?.destroy?.();
+          } catch {
+            // ignore
+          }
+          return;
+        }
+
+        if (canvasLoaded && previewer) {
+          previewerRef.current = previewer;
+          setEngine('canvas');
+          setHeight(dims.h);
+          setCount(previewer.slideCount);
+          return;
+        }
+
+        try {
+          previewer?.destroy?.();
+        } catch {
+          // ignore
+        }
+        if (hostRef.current) {
+          hostRef.current.innerHTML = '';
+        }
+
+        setStep('Rendering visual slides');
+        await activateVisualEngine(zip);
+      } catch (err) {
+        if (err?.name === 'AbortError' || cancelled) return;
+        console.error('[PptxViewer]', err);
+        setError(err.message || 'Unable to open this presentation.');
+      }
+    })();
 
     return () => {
-      isMounted = false;
+      cancelled = true;
+      controller.abort();
+      revokeBlobUrls();
+      if (previewerRef.current) {
+        try {
+          previewerRef.current.destroy?.();
+        } catch {
+          // ignore cleanup errors
+        }
+        previewerRef.current = null;
+      }
     };
-  }, [src]);
+  }, [src, filename, reloadKey, activateVisualEngine, revokeBlobUrls]);
 
-  // Keyboard navigation
+  // Render active slide in canvas engine
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (viewMode !== 'slide' || slides.length === 0) return;
-      if (e.key === 'ArrowRight' || e.key === ' ') {
-        setCurrentSlideIndex((prev) => Math.min(prev + 1, slides.length - 1));
-      } else if (e.key === 'ArrowLeft') {
-        setCurrentSlideIndex((prev) => Math.max(prev - 1, 0));
+    if (engine !== 'canvas' || !count || !previewerRef.current) return;
+    setSlideError(null);
+    try {
+      previewerRef.current.renderSingleSlide(index);
+    } catch (err) {
+      console.error(`[PptxViewer] Failed to render slide ${index + 1}:`, err);
+      setSlideError(`Unable to render slide ${index + 1}.`);
+    }
+  }, [engine, index, count]);
+
+  // Fit slide proportionally to available stage dimensions (both normal and full-capture fullscreen)
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const targetW = engine === 'visual' ? designSize.width : BASE_W;
+    const targetH = engine === 'visual' ? designSize.height : height;
+    if (!targetW || !targetH) return;
+
+    const pad = full ? 16 : 24;
+    const updateScale = (w, h) => {
+      const availW = Math.max(0, w - pad);
+      const availH = Math.max(0, h - pad);
+      if (availW > 0 && availH > 0) {
+        setScale(Math.min(availW / targetW, availH / targetH));
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [slides.length, viewMode]);
+    const rect = el.getBoundingClientRect();
+    updateScale(rect.width, rect.height);
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center p-16 space-y-4 bg-[var(--surface-dark)] rounded-2xl border border-[var(--border-subtle)]">
-        <Spinner size="lg" className="text-[var(--accent-cta)]" />
-        <div className="text-center space-y-1">
-          <p className="text-xs sm:text-sm font-semibold text-[var(--text-primary)]">
-            Parsing PowerPoint presentation...
-          </p>
-          <p className="text-xs text-[var(--text-muted)]">Extracting slide deck, images, and content</p>
-        </div>
-      </div>
-    );
-  }
+    const ro = new ResizeObserver(([entry]) => {
+      const { width: w, height: h } = entry.contentRect;
+      updateScale(w, h);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [height, designSize, full, engine, viewMode, showNotes]);
 
-  if (error || slides.length === 0) {
-    return (
-      <div className="p-8 sm:p-12 text-center bg-[var(--surface-dark)] rounded-2xl border border-[var(--border-subtle)] space-y-4 max-w-lg mx-auto">
-        <div className="w-16 h-16 mx-auto rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] text-[var(--accent-cta)] flex items-center justify-center">
-          <Presentation className="w-8 h-8 text-current" />
-        </div>
-        <div className="space-y-1">
-          <h3 className="text-base font-bold text-[var(--text-primary)]">
-            Presentation Ready for Download
-          </h3>
-          <p className="text-xs text-[var(--text-muted)]">
-            {error || 'This presentation can be downloaded directly and viewed in Microsoft PowerPoint or Google Slides.'}
-          </p>
-        </div>
-        <div className="pt-2">
-          <a
-            href={downloadUrl}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-xs transition-all shadow-sm shadow-theme-cta active:scale-[0.99]"
-            style={{
-              background: 'var(--cta-btn-bg)',
-              color: 'var(--cta-btn-text)'
-            }}
-          >
-            <Download className="w-4 h-4 text-current" />
-            <span>Download Presentation</span>
-          </a>
-        </div>
-      </div>
-    );
-  }
+  const go = useCallback(
+    (delta) => {
+      if (!count) return;
+      setIndex((i) => Math.max(0, Math.min(i + delta, count - 1)));
+    },
+    [count]
+  );
 
-  const currentSlide = slides[currentSlideIndex] || slides[0];
+  const handleSwitchToVisualMode = useCallback(async () => {
+    if (!zipRef.current) return;
+    try {
+      setSlideError(null);
+      await activateVisualEngine(zipRef.current);
+    } catch (err) {
+      setError(err.message || 'Unable to render presentation.');
+    }
+  }, [activateVisualEngine]);
+
+  const toggleFull = useCallback(async () => {
+    if (isParentControlled) {
+      onToggleFullscreen();
+      return;
+    }
+
+    if (ownFull) {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen().catch(() => {});
+      }
+      setOwnFull(false);
+    } else {
+      setOwnFull(true);
+      try {
+        await rootRef.current?.requestFullscreen?.();
+      } catch {
+        // CSS fixed fallback handles Safari / iOS
+      }
+    }
+  }, [isParentControlled, onToggleFullscreen, ownFull]);
+
+  // Keyboard navigation & Escape fullscreen exit
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setOwnFull(false);
+      }
+    };
+
+    const onKeyDown = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const target = e.target;
+      const tagName = target?.tagName;
+      if (
+        tagName === 'INPUT' ||
+        tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        if (count > 0 && (engine === 'canvas' || viewMode === 'slide')) {
+          e.preventDefault();
+          go(1);
+        }
+      } else if (e.key === ' ') {
+        if (
+          count > 0 &&
+          (engine === 'canvas' || viewMode === 'slide') &&
+          tagName !== 'BUTTON' &&
+          tagName !== 'A'
+        ) {
+          e.preventDefault();
+          go(1);
+        }
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        if (count > 0 && (engine === 'canvas' || viewMode === 'slide')) {
+          e.preventDefault();
+          go(-1);
+        }
+      } else if (e.key === 'Escape') {
+        if (ownFull) {
+          setOwnFull(false);
+        } else if (isFullscreen && isParentControlled && !document.fullscreenElement) {
+          onToggleFullscreen();
+        }
+      }
+    };
+
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [count, go, ownFull, isFullscreen, isParentControlled, onToggleFullscreen, engine, viewMode]);
+
+  const handleTouchStart = (e) => {
+    if (e.touches && e.touches.length === 1) {
+      touchX.current = e.touches[0].clientX;
+    } else {
+      touchX.current = null;
+    }
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchX.current === null || !e.changedTouches?.length) return;
+    const dx = e.changedTouches[0].clientX - touchX.current;
+    touchX.current = null;
+    if (Math.abs(dx) > 50) {
+      go(dx < 0 ? 1 : -1);
+    }
+  };
+
+  const useStandaloneOverlay = ownFull && !isFullscreen;
+  const activeSlide = engine === 'visual' ? deckSlides[index] || null : null;
+  const progressPct = count > 0 ? Math.round(((index + 1) / count) * 100) : 0;
 
   return (
-    <div className={`w-full bg-[var(--surface-dark)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden flex flex-col space-y-0 transition-colors ${
-      isFullscreen ? 'h-full flex-1' : ''
-    }`}>
-      {/* Top Presentation Toolbar */}
-      <div className="bg-[var(--bg-primary)] text-[var(--text-primary)] px-4 sm:px-6 py-3 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
-        {/* Left: Presentation Branding & File Title */}
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="p-1.5 rounded-lg bg-[var(--surface-dark)] border border-[var(--border-subtle)] text-[var(--accent-cta)] shrink-0">
-            <Presentation className="w-4 h-4 text-current" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate max-w-[200px] sm:max-w-xs md:max-w-md">
+    <div
+      ref={rootRef}
+      className={
+        useStandaloneOverlay
+          ? 'fixed inset-0 h-[100dvh] z-[9999] bg-[#050505] flex flex-col w-full'
+          : isFullscreen
+          ? 'w-full h-full flex-1 min-h-0 bg-[#050505] flex flex-col overflow-hidden'
+          : 'w-full relative bg-[var(--surface-dark)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden flex flex-col shadow-2xl transition-colors'
+      }
+    >
+      <style>{fontCss}</style>
+
+      {/* Top Bar (Hidden in full-capture fullscreen to maximize slide viewport) */}
+      {!full && (
+        <div className="bg-[var(--bg-primary)] px-4 py-2.5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-primary)] shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <Presentation className="w-4 h-4 text-[var(--accent-cta)] shrink-0" />
+            <span className="font-semibold text-[var(--accent-cta)] hidden sm:inline">
+              Presentation
+            </span>
+            <span className="text-[var(--border-subtle)] hidden sm:inline">&bull;</span>
+            <span className="font-medium text-[var(--text-primary)] truncate max-w-[160px] sm:max-w-xs">
               {filename}
-            </p>
-            <p className="text-[10px] text-[var(--text-muted)]">
-              Interactive Slide Deck &bull; {slides.length} Slide{slides.length > 1 ? 's' : ''}
-            </p>
-          </div>
-        </div>
-
-        {/* Center: Slide Switcher & Controls */}
-        <div className="flex items-center gap-2">
-          {viewMode === 'slide' && (
-            <div className="flex items-center gap-1.5 bg-[var(--surface-dark)] px-2 py-1 rounded-xl border border-[var(--border-subtle)]">
-              <button
-                type="button"
-                onClick={() => setCurrentSlideIndex((prev) => Math.max(prev - 1, 0))}
-                disabled={currentSlideIndex === 0}
-                className="p-1 text-[var(--text-secondary)] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                aria-label="Previous Slide"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              <span className="text-xs font-semibold text-[var(--text-primary)] px-2 font-mono">
-                {currentSlideIndex + 1} / {slides.length}
+            </span>
+            {count > 0 && (
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[var(--surface-dark)] border border-[var(--border-subtle)] text-[var(--text-secondary)] shrink-0">
+                {count} {count === 1 ? 'slide' : 'slides'}
               </span>
-
-              <button
-                type="button"
-                onClick={() => setCurrentSlideIndex((prev) => Math.min(prev + 1, slides.length - 1))}
-                disabled={currentSlideIndex === 0 && slides.length <= 1 || currentSlideIndex === slides.length - 1}
-                className="p-1 text-[var(--text-secondary)] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                aria-label="Next Slide"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
-          {/* View Mode Toggle */}
-          <div className="flex items-center bg-[var(--surface-dark)] p-0.5 rounded-xl border border-[var(--border-subtle)] text-xs">
-            <button
-              type="button"
-              onClick={() => setViewMode('slide')}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer ${
-                viewMode === 'slide' ? 'shadow-xs font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-              style={{
-                background: viewMode === 'slide' ? 'var(--cta-btn-bg)' : 'transparent',
-                color: viewMode === 'slide' ? 'var(--cta-btn-text)' : undefined
-              }}
-            >
-              Slide
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer ${
-                viewMode === 'grid' ? 'shadow-xs font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-              style={{
-                background: viewMode === 'grid' ? 'var(--cta-btn-bg)' : 'transparent',
-                color: viewMode === 'grid' ? 'var(--cta-btn-text)' : undefined
-              }}
-            >
-              Grid
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('outline')}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer ${
-                viewMode === 'outline' ? 'shadow-xs font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-              style={{
-                background: viewMode === 'outline' ? 'var(--cta-btn-bg)' : 'transparent',
-                color: viewMode === 'outline' ? 'var(--cta-btn-text)' : undefined
-              }}
-            >
-              Outline
-            </button>
+            )}
           </div>
 
-          {/* Full Size Display Button */}
-          {onToggleFullscreen && (
-            <button
-              type="button"
-              onClick={onToggleFullscreen}
-              className="px-2.5 py-1.5 rounded-xl bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
-              title={isFullscreen ? 'Exit Full Size (Esc)' : 'Full Size Display'}
-            >
-              {isFullscreen ? (
-                <Minimize2 className="w-3.5 h-3.5 text-[var(--accent-cta)]" />
-              ) : (
-                <Maximize2 className="w-3.5 h-3.5 text-[var(--accent-cta)]" />
-              )}
-              <span className="hidden sm:inline">{isFullscreen ? 'Exit Full Size' : 'Full Size'}</span>
-            </button>
-          )}
-
-          {/* Download Button */}
-          <a
-            href={downloadUrl}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-sm shadow-theme-cta active:scale-[0.99]"
-            style={{
-              background: 'var(--cta-btn-bg)',
-              color: 'var(--cta-btn-text)'
-            }}
-          >
-            <Download className="w-3.5 h-3.5 text-current" />
-            <span>Download PPTX</span>
-          </a>
-        </div>
-      </div>
-
-      {/* Main Presentation Stage */}
-      {viewMode === 'slide' && (
-        <div className={`p-4 sm:p-8 bg-[var(--bg-primary)] flex flex-col items-center justify-center ${
-          isFullscreen ? 'flex-1 min-h-[calc(100vh-180px)]' : 'min-h-[500px]'
-        }`}>
-          {/* 16:9 Aspect Ratio Slide Canvas */}
-          <div className={`w-full ${isFullscreen ? 'max-w-5xl' : 'max-w-4xl'} aspect-[16/9] bg-[var(--surface-dark)] text-[var(--text-primary)] rounded-2xl border border-[var(--border-subtle)] p-6 sm:p-12 flex flex-col justify-between relative overflow-hidden group select-none transition-colors`}>
-            {/* Slide Header */}
-            <div className="relative z-10 space-y-2 border-b border-[var(--border-subtle)] pb-4">
-              <div className="flex items-center justify-between">
-                <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-[var(--bg-primary)] text-[var(--accent-cta)] border border-[var(--border-subtle)]">
-                  Slide {currentSlide.slideNumber}
-                </span>
-                <span className="text-[11px] font-mono text-[var(--text-muted)]">RSF Presentation</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight leading-snug">
-                {currentSlide.title}
-              </h2>
-            </div>
-
-            {/* Slide Content Area */}
-            <div className="relative z-10 my-4 flex-1 overflow-y-auto flex flex-col justify-center space-y-4">
-              {/* Slide Images if present */}
-              {currentSlide.images && currentSlide.images.length > 0 && (
-                <div className="flex flex-wrap gap-3 items-center justify-center my-2">
-                  {currentSlide.images.map((imgSrc, idx) => (
-                    <img
-                      key={idx}
-                      src={imgSrc}
-                      alt={`Slide asset ${idx + 1}`}
-                      className="max-h-40 max-w-xs object-contain rounded-xl border border-[var(--border-subtle)]"
-                    />
-                  ))}
-                </div>
-              )}
-
-              {/* Slide Paragraphs / Bullet Points */}
-              {currentSlide.paragraphs && currentSlide.paragraphs.length > 0 ? (
-                <div className="space-y-3 max-w-2xl">
-                  {currentSlide.paragraphs.map((p, idx) => (
-                    <div key={idx} className="flex items-start gap-3 text-sm sm:text-base text-[var(--text-primary)] leading-relaxed">
-                      <span className="w-2 h-2 rounded-full bg-[var(--accent-cta)] mt-2 shrink-0" />
-                      <span>{p}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                currentSlide.images.length === 0 && (
-                  <div className="text-center py-8 text-[var(--text-muted)] text-sm italic">
-                    Presentation title slide or visual layout
-                  </div>
-                )
-              )}
-
-              {/* Tables if present */}
-              {currentSlide.tables && currentSlide.tables.length > 0 && (
-                <div className="my-3 overflow-x-auto">
-                  {currentSlide.tables.map((table, tIdx) => (
-                    <table key={tIdx} className="w-full text-xs text-left border-collapse bg-[var(--bg-primary)] rounded-xl overflow-hidden border border-[var(--border-subtle)]">
-                      <tbody>
-                        {table.map((row, rIdx) => (
-                          <tr key={rIdx} className="border-b border-[var(--border-subtle)]">
-                            {row.map((cell, cIdx) => (
-                              <td key={cIdx} className="p-2 border-r border-[var(--border-subtle)] text-[var(--text-primary)]">
-                                {cell}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Slide Footer */}
-            <div className="relative z-10 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)]">
-              <span className="truncate max-w-xs text-[11px]">{filename}</span>
-              <span className="font-mono text-[11px]">
-                {currentSlide.slideNumber} of {slides.length}
-              </span>
-            </div>
-          </div>
-
-          {/* Bottom Thumbnail Strip */}
-          <div className="w-full max-w-4xl mt-6 overflow-x-auto pb-2">
-            <div className="flex items-center gap-3">
-              {slides.map((s, idx) => (
+          <div className="flex items-center gap-2 shrink-0">
+            {engine === 'visual' && count > 0 && (
+              <div className="flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-dark)] p-0.5">
                 <button
-                  key={idx}
                   type="button"
-                  onClick={() => setCurrentSlideIndex(idx)}
-                  className={`w-32 h-20 rounded-xl p-2.5 shrink-0 text-left transition-all border flex flex-col justify-between cursor-pointer ${
-                    idx === currentSlideIndex
-                      ? 'bg-[var(--surface-dark)] border-[var(--border-focus)] text-[var(--text-primary)] scale-105'
-                      : 'bg-[var(--bg-primary)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-focus)]'
+                  onClick={() => setViewMode('slide')}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                    viewMode === 'slide'
+                      ? 'bg-[var(--surface-secondary)] text-[var(--accent-cta)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                  title="Slide view"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Slide</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                    viewMode === 'grid'
+                      ? 'bg-[var(--surface-secondary)] text-[var(--accent-cta)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                  title="Thumbnail grid"
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Grid</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('outline')}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                    viewMode === 'outline'
+                      ? 'bg-[var(--surface-secondary)] text-[var(--accent-cta)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                  title="Outline view"
+                >
+                  <List className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Outline</span>
+                </button>
+              </div>
+            )}
+
+            {engine === 'visual' && activeSlide?.notes && viewMode === 'slide' && (
+              <button
+                type="button"
+                onClick={() => setShowNotes((v) => !v)}
+                className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                  showNotes
+                    ? 'border-[var(--border-focus)] bg-[var(--surface-secondary)] text-[var(--accent-cta)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--surface-dark)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+                title="Toggle speaker notes"
+              >
+                <StickyNote className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Notes</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={toggleFull}
+              className="px-2.5 py-1 rounded-lg bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors flex items-center gap-1 font-medium cursor-pointer"
+              title="Full Screen Presentation"
+            >
+              <Maximize2 className="w-3.5 h-3.5 text-[var(--accent-cta)]" />
+              <span className="hidden sm:inline">Full Screen</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Presentation Viewport Stage */}
+      <div
+        ref={stageRef}
+        className={`pptx-stage relative flex justify-center overflow-hidden select-none group ${
+          full ? 'bg-[#050505]' : 'bg-[#080404]'
+        } ${engine === 'visual' && viewMode !== 'slide' ? 'items-stretch' : 'items-center'}`}
+        onTouchStart={engine === 'canvas' || viewMode === 'slide' ? handleTouchStart : undefined}
+        onTouchEnd={engine === 'canvas' || viewMode === 'slide' ? handleTouchEnd : undefined}
+        style={
+          full
+            ? { flex: 1, minHeight: 0 }
+            : {
+                width: '100%',
+                ...(engine === 'visual' && viewMode !== 'slide'
+                  ? {}
+                  : { aspectRatio: `${designSize.width} / ${designSize.height}`, maxHeight: '76vh' })
+              }
+        }
+      >
+        {/* Engine 1: pptx-preview canvas */}
+        <div
+          className="rounded-xl overflow-hidden shadow-[0_18px_55px_rgba(0,0,0,0.75)] ring-1 ring-white/10"
+          style={{
+            display: engine === 'canvas' ? 'block' : 'none',
+            width: BASE_W * scale,
+            height: height * scale,
+            flexShrink: 0,
+            visibility: count && !slideError ? 'visible' : 'hidden'
+          }}
+        >
+          <div
+            ref={hostRef}
+            style={{
+              width: BASE_W,
+              height,
+              transform: `scale(${scale})`,
+              transformOrigin: 'top left'
+            }}
+          />
+        </div>
+
+        {/* Engine 2: Built-in Full Visual Slide Renderer */}
+        {engine === 'visual' && count > 0 && viewMode === 'slide' && activeSlide && (
+          <div className="rounded-xl overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.8)] ring-1 ring-white/10 transition-all duration-150">
+            <PptxSlideCanvas
+              slide={activeSlide}
+              designWidth={designSize.width}
+              designHeight={designSize.height}
+              scale={scale}
+            />
+          </div>
+        )}
+
+        {/* Engine 2 Grid Mode: Scaled Visual Slide Thumbnails */}
+        {engine === 'visual' && count > 0 && viewMode === 'grid' && (
+          <div
+            className={`w-full overflow-auto p-4 sm:p-6 select-text ${
+              full ? 'h-full' : 'min-h-[420px] max-h-[76vh]'
+            }`}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
+              {deckSlides.map((slide, sIdx) => (
+                <button
+                  key={slide.slideNumber}
+                  type="button"
+                  onClick={() => {
+                    setIndex(sIdx);
+                    setViewMode('slide');
+                  }}
+                  className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col gap-2 ${
+                    sIdx === index
+                      ? 'border-[var(--border-focus)] bg-[var(--surface-secondary)] shadow-lg'
+                      : 'border-[var(--border-subtle)] bg-[var(--surface-dark)] hover:border-[var(--border-focus)]/60'
                   }`}
                 >
-                  <span className="text-[10px] font-mono font-bold text-[var(--accent-cta)]">Slide {s.slideNumber}</span>
-                  <p className="text-[10px] font-semibold truncate leading-tight text-[var(--text-primary)]">{s.title}</p>
+                  <SlideThumbnail
+                    slide={slide}
+                    designWidth={designSize.width}
+                    designHeight={designSize.height}
+                  />
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <span className="text-[11px] font-mono text-[var(--accent-cta)] font-bold shrink-0">
+                      #{slide.slideNumber}
+                    </span>
+                    <span className="text-xs font-medium text-[var(--text-primary)] truncate">
+                      {slide.title}
+                    </span>
+                  </div>
                 </button>
               ))}
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Grid View: All Slides Overview */}
-      {viewMode === 'grid' && (
-        <div className={`p-6 sm:p-8 bg-[var(--bg-primary)] overflow-y-auto ${
-          isFullscreen ? 'flex-1 max-h-[calc(100vh-140px)]' : 'max-h-[75vh]'
-        }`}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {slides.map((s, idx) => (
-              <div
-                key={idx}
-                onClick={() => {
-                  setCurrentSlideIndex(idx);
-                  setViewMode('slide');
-                }}
-                className="bg-[var(--surface-dark)] p-4 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-focus)] cursor-pointer transition-all space-y-3 group"
-              >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="px-2 py-0.5 rounded bg-[var(--bg-primary)] text-[var(--accent-cta)] border border-[var(--border-subtle)] font-mono font-bold text-[10px]">
-                    Slide {s.slideNumber}
-                  </span>
-                  <span className="text-[var(--text-muted)] text-[10px]">Click to view</span>
-                </div>
-                <h4 className="text-sm font-bold text-[var(--text-primary)] group-hover:text-white truncate">
-                  {s.title}
-                </h4>
-                <div className="space-y-1">
-                  {s.paragraphs.slice(0, 3).map((p, pIdx) => (
-                    <p key={pIdx} className="text-xs text-[var(--text-secondary)] line-clamp-1">
-                      &bull; {p}
-                    </p>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Outline View: Text & Notes */}
-      {viewMode === 'outline' && (
-        <div className={`p-6 sm:p-8 bg-[var(--bg-primary)] overflow-y-auto space-y-4 ${
-          isFullscreen ? 'flex-1 max-h-[calc(100vh-140px)]' : 'max-h-[75vh]'
-        }`}>
-          {slides.map((s, idx) => (
-            <div key={idx} className="p-4 bg-[var(--surface-dark)] rounded-xl border border-[var(--border-subtle)] space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold text-[var(--accent-cta)]">
-                  Slide {s.slideNumber}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCurrentSlideIndex(idx);
-                    setViewMode('slide');
-                  }}
-                  className="text-xs font-semibold text-[var(--accent-cta)] hover:underline cursor-pointer"
+        {/* Engine 2 Outline Mode */}
+        {engine === 'visual' && count > 0 && viewMode === 'outline' && (
+          <div
+            className={`w-full overflow-auto p-4 sm:p-6 select-text ${
+              full ? 'h-full' : 'min-h-[420px] max-h-[76vh]'
+            }`}
+          >
+            <div className="max-w-3xl mx-auto space-y-3">
+              {deckSlides.map((slide, sIdx) => (
+                <div
+                  key={slide.slideNumber}
+                  className="p-4 sm:p-5 rounded-xl bg-[var(--surface-dark)] border border-[var(--border-subtle)] space-y-2"
                 >
-                  Jump to Slide &rarr;
-                </button>
-              </div>
-              <h3 className="text-base font-bold text-[var(--text-primary)]">{s.title}</h3>
-              <div className="space-y-1.5 pl-3 border-l-2 border-[var(--border-focus)]">
-                {s.paragraphs.map((p, pIdx) => (
-                  <p key={pIdx} className="text-xs sm:text-sm text-[var(--text-secondary)]">
-                    {p}
-                  </p>
-                ))}
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIndex(sIdx);
+                      setViewMode('slide');
+                    }}
+                    className="text-left group cursor-pointer block w-full"
+                  >
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--accent-cta)]">
+                      Slide {slide.slideNumber}
+                    </span>
+                    <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] group-hover:underline">
+                      {slide.title}
+                    </h3>
+                  </button>
+                  {slide.outlineLines.length > 0 && (
+                    <div className="space-y-1 pt-1">
+                      {slide.outlineLines.map((line, lIdx) => (
+                        <p key={lIdx} className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                          &bull; {line}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
+        )}
+
+        {/* Hover Edge Arrows for Fast Slide Clicking */}
+        {count > 1 && (engine === 'canvas' || viewMode === 'slide') && !error && !slideError && (
+          <>
+            <button
+              type="button"
+              onClick={() => go(-1)}
+              disabled={index === 0}
+              aria-label="Previous slide"
+              className="hidden sm:flex items-center justify-center absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/65 hover:bg-black/90 text-white border border-white/15 backdrop-blur-sm opacity-0 group-hover:opacity-100 disabled:opacity-0 transition-opacity cursor-pointer z-20"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => go(1)}
+              disabled={index >= count - 1}
+              aria-label="Next slide"
+              className="hidden sm:flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/65 hover:bg-black/90 text-white border border-white/15 backdrop-blur-sm opacity-0 group-hover:opacity-100 disabled:opacity-0 transition-opacity cursor-pointer z-20"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </>
+        )}
+
+        {/* Loading Overlay */}
+        {!count && !error && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-[var(--bg-primary)]">
+            <Spinner size="lg" className="text-[var(--accent-cta)]" />
+            <p className="text-xs sm:text-sm font-medium text-[var(--text-secondary)]">
+              {step}…
+            </p>
+          </div>
+        )}
+
+        {/* Presentation Load Error Overlay */}
+        {error && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center bg-[var(--bg-primary)]">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--surface-dark)] border border-[var(--error-color)]/40 text-[var(--error-color)] flex items-center justify-center">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+            <div className="space-y-1 max-w-md">
+              <h4 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                Unable to preview presentation
+              </h4>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                {error}
+              </p>
+            </div>
+            <div className="flex items-center flex-wrap justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setReloadKey((k) => k + 1)}
+                className="px-4 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-[var(--accent-cta)]" />
+                <span>Retry</span>
+              </button>
+              {downloadUrl && (
+                <a
+                  href={downloadUrl}
+                  download={filename}
+                  className="px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all active:scale-[0.99]"
+                  style={{
+                    background: 'var(--cta-btn-bg)',
+                    color: 'var(--cta-btn-text)'
+                  }}
+                >
+                  <Download className="w-3.5 h-3.5 text-current" />
+                  <span>Download File</span>
+                </a>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Per-Slide Canvas Error Overlay */}
+        {engine === 'canvas' && count > 0 && slideError && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-[var(--bg-primary)]/95">
+            <AlertCircle className="w-8 h-8 text-[var(--error-color)]" />
+            <p className="text-xs sm:text-sm font-medium text-[var(--text-secondary)]">
+              {slideError}
+            </p>
+            {zipRef.current && (
+              <button
+                type="button"
+                onClick={handleSwitchToVisualMode}
+                className="px-4 py-2 rounded-xl font-bold text-xs cursor-pointer"
+                style={{
+                  background: 'var(--cta-btn-bg)',
+                  color: 'var(--cta-btn-text)'
+                }}
+              >
+                Open in Visual Reader
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Speaker Notes Drawer (when toggled) */}
+      {showNotes && engine === 'visual' && activeSlide?.notes && viewMode === 'slide' && (
+        <div className="px-4 py-3 bg-[var(--surface-dark)] border-t border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] max-h-32 overflow-auto shrink-0">
+          <span className="font-bold text-[var(--accent-cta)] uppercase tracking-wider text-[10px] mr-2">
+            Notes:
+          </span>
+          <span className="whitespace-pre-wrap leading-relaxed">{activeSlide.notes}</span>
         </div>
       )}
+
+      {/* Slide Progress Line */}
+      {count > 0 && (
+        <div className="w-full h-[2px] bg-[var(--border-subtle)] shrink-0">
+          <div
+            className="h-full transition-all duration-200"
+            style={{
+              width: `${progressPct}%`,
+              background: 'var(--accent-cta)'
+            }}
+          />
+        </div>
+      )}
+
+      {/* Bottom Presenter Control Bar */}
+      <div
+        className={`px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 border-t border-[var(--border-subtle)] ${
+          full ? 'bg-[#0c0808]/95 backdrop-blur-md' : 'bg-[var(--bg-primary)]'
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => go(-1)}
+            disabled={!count || index === 0}
+            className="p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[var(--surface-dark)]"
+            aria-label="Previous slide"
+            title="Previous slide (Left Arrow)"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          <div className="flex items-center gap-1.5 font-mono text-xs text-[var(--text-primary)] px-1.5">
+            <span>Slide</span>
+            {count > 1 ? (
+              <select
+                value={index}
+                onChange={(e) => {
+                  setIndex(Number(e.target.value));
+                  if (engine === 'visual') setViewMode('slide');
+                }}
+                aria-label="Jump to slide"
+                className="bg-[var(--surface-dark)] border border-[var(--border-subtle)] focus:border-[var(--border-focus)] rounded-md px-1.5 py-0.5 text-xs font-mono font-bold text-[var(--text-primary)] outline-none cursor-pointer"
+              >
+                {Array.from({ length: count }, (_, idx) => (
+                  <option key={idx} value={idx}>
+                    {idx + 1}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="font-bold">{count ? 1 : 0}</span>
+            )}
+            <span className="text-[var(--text-muted)]">/ {count}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => go(1)}
+            disabled={!count || index >= count - 1}
+            className="p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[var(--surface-dark)]"
+            aria-label="Next slide"
+            title="Next slide (Right Arrow)"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {full && engine === 'visual' && count > 0 && (
+            <div className="flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-dark)] p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode('slide')}
+                className={`px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                  viewMode === 'slide'
+                    ? 'bg-[var(--surface-secondary)] text-[var(--accent-cta)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Slide</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                  viewMode === 'grid'
+                    ? 'bg-[var(--surface-secondary)] text-[var(--accent-cta)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Grid</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('outline')}
+                className={`px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                  viewMode === 'outline'
+                    ? 'bg-[var(--surface-secondary)] text-[var(--accent-cta)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Outline</span>
+              </button>
+            </div>
+          )}
+
+          {full && engine === 'visual' && activeSlide?.notes && viewMode === 'slide' && (
+            <button
+              type="button"
+              onClick={() => setShowNotes((v) => !v)}
+              className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                showNotes
+                  ? 'border-[var(--border-focus)] bg-[var(--surface-secondary)] text-[var(--accent-cta)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--surface-dark)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <StickyNote className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Notes</span>
+            </button>
+          )}
+
+          {!full && (
+            <span className="hidden lg:inline text-[11px] font-mono text-[var(--text-muted)] mr-1">
+              &larr; / &rarr; to navigate
+            </span>
+          )}
+
+          {downloadUrl && (
+            <a
+              href={downloadUrl}
+              download={filename}
+              className="px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all active:scale-[0.99]"
+              style={{
+                background: 'var(--cta-btn-bg)',
+                color: 'var(--cta-btn-text)'
+              }}
+              title={`Download ${filename}`}
+            >
+              <Download className="w-3.5 h-3.5 text-current" />
+              <span className="hidden sm:inline">Download</span>
+            </a>
+          )}
+
+          {full && (
+            <button
+              type="button"
+              onClick={toggleFull}
+              className="px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-dark)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Exit Full Screen (Esc)"
+            >
+              <Minimize2 className="w-3.5 h-3.5 text-[var(--accent-cta)]" />
+              <span className="hidden sm:inline">Exit Full Screen</span>
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

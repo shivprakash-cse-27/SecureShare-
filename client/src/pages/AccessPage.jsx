@@ -159,13 +159,13 @@ export const AccessPage = () => {
 
   const currentFile = fileInfo;
   const { originalName, mimeType, size } = currentFile;
-  const { label } = getFileKind(originalName, mimeType);
+  const { label, kind } = getFileKind(originalName, mimeType);
 
   const streamUrl = getStreamUrl(fileId);
   const downloadUrl = getDownloadUrl(fileId);
 
   return (
-    <div className="w-full max-w-5xl mx-auto py-6 sm:py-8 px-4 sm:px-6 space-y-6 animate-in fade-in duration-200">
+    <div className="w-full max-w-7xl xl:max-w-[1360px] mx-auto py-5 sm:py-7 px-4 sm:px-6 space-y-5 animate-in fade-in duration-200">
       {/* Toast */}
       {toast && (
         <Toast
@@ -272,12 +272,14 @@ export const AccessPage = () => {
         id="viewer-root-container"
         className={
           isFullscreen
-            ? 'fixed inset-0 z-50 bg-[var(--bg-primary)] p-3 sm:p-5 flex flex-col h-screen w-screen overflow-hidden'
+            ? kind === 'pptx'
+              ? 'fixed inset-0 z-50 bg-[#050505] flex flex-col h-screen w-screen overflow-hidden'
+              : 'fixed inset-0 z-50 bg-[var(--bg-primary)] p-3 sm:p-5 flex flex-col h-screen w-screen overflow-hidden'
             : 'w-full'
         }
       >
         {/* Fullscreen Floating Bar */}
-        {isFullscreen && (
+        {isFullscreen && kind !== 'pptx' && (
           <div className="bg-[var(--surface-dark)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 mb-3 flex items-center justify-between text-xs text-[var(--text-primary)] shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="p-1 rounded bg-[var(--bg-primary)] border border-[var(--border-subtle)] text-[var(--accent-cta)]">
@@ -313,7 +315,15 @@ export const AccessPage = () => {
           </div>
         )}
 
-        <div className={isFullscreen ? 'flex-1 overflow-auto rounded-xl flex flex-col min-h-0' : 'w-full'}>
+        <div
+          className={
+            isFullscreen
+              ? kind === 'pptx'
+                ? 'flex-1 overflow-hidden flex flex-col min-h-0'
+                : 'flex-1 overflow-auto rounded-xl flex flex-col min-h-0'
+              : 'w-full'
+          }
+        >
           {viewMode === 'details' && !isFullscreen ? (
             <FileInfoCard fileInfo={currentFile} />
           ) : (
